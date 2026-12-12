@@ -379,54 +379,55 @@ const frontWheel = cyl(0.095, 0.095, 0.07, MAT.tire, 0, 0.095, 0.70); frontWheel
   const w = cyl(0.06, 0.06, 0.05, MAT.tire, x, 0.06, -0.90); w.rotation.z = Math.PI / 2;
 });
 /* black chassis skirt, full length */
-rbx(0.98, 0.24, 2.02, 0.03, MAT.blackPlas, 0, 0.20, 0);
+rbx(0.95, 0.24, 2.02, 0.03, MAT.blackPlas, 0, 0.20, 0);
 bx(0.80, 0.07, 0.30, MAT.blackPlas, 0, 0.075, 1.13);           // low front foot protruding ahead of the skirt
 bx(0.80, 0.10, 0.04, MAT.blackPlas, 0, 0.09, 1.27);            // its upturned front lip
 [-0.82, -0.30, 0.30, 0.82].forEach(function (z) {             // skirt bolt heads
   [-1, 1].forEach(function (s) {
-    const b = cyl(0.013, 0.013, 0.012, MAT.steel, s * 0.493, 0.17, z); b.rotation.z = Math.PI / 2;
+    const b = cyl(0.013, 0.013, 0.012, MAT.steel, s * 0.478, 0.17, z); b.rotation.z = Math.PI / 2;
   });
 });
 /* UNAUTHORIZED RIDING PROHIBITED on the skirt sides: front section
    (front 3/4 photo) and rear platform section (side-profile photo) */
-[0.34, -0.72].forEach(function (z) {
-  labelPlane(noRideTex, 0.36, 0.20, 0.493, 0.20, z, Math.PI / 2);
-  labelPlane(noRideFlip, 0.36, 0.20, -0.493, 0.20, z, -Math.PI / 2);
+[0.70, -0.72].forEach(function (z) {
+  labelPlane(noRideTex, 0.36, 0.20, 0.478, 0.20, z, Math.PI / 2);
+  labelPlane(noRideFlip, 0.36, 0.20, -0.478, 0.20, z, -Math.PI / 2);
 });
-/* blue front body: chunky box with a dark sloped top deck */
-rbx(0.92, 0.52, 1.06, 0.06, MAT.bluePaint, 0, 0.58, 0.42);
-const deckSlope = bx(0.70, 0.03, 0.52, MAT.grayDeck, 0, 0.845, 0.52); deckSlope.rotation.x = 0.22;
-bx(0.70, 0.025, 0.34, MAT.grayDeck, 0, 0.845, 0.02);
+/* blue front body: compact chunky box (front ~26% of the vehicle,
+   per the reference photos) with a dark sloped top deck */
+rbx(0.88, 0.52, 0.52, 0.06, MAT.bluePaint, 0, 0.58, 0.73);
+const deckSlope = bx(0.70, 0.03, 0.50, MAT.grayDeck, 0, 0.85, 0.70); deckSlope.rotation.x = 0.22;
 /* LiDAR puck on the black top deck, just in front of the console base */
-cyl(0.048, 0.052, 0.025, MAT.darkMetal, 0.17, 0.870, 0.02);
-cyl(0.052, 0.052, 0.055, MAT.lidarTop, 0.17, 0.910, 0.02);
-cyl(0.0535, 0.0535, 0.018, MAT.lidarBand, 0.17, 0.902, 0.02);
-labelPlane(sideTex, 0.60, 0.30, 0.463, 0.58, 0.44, Math.PI / 2);
-labelPlane(sideTexFlip, 0.60, 0.30, -0.463, 0.58, 0.44, -Math.PI / 2);
-labelPlane(cautionTex, 0.34, 0.225, 0.05, 0.66, 0.953, 0);
-labelPlane(frontPanelTex, 0.30, 0.20, 0.02, 0.43, 0.953, 0);
+cyl(0.048, 0.052, 0.025, MAT.darkMetal, 0.17, 0.899, 0.60);
+cyl(0.052, 0.052, 0.055, MAT.lidarTop, 0.17, 0.939, 0.60);
+cyl(0.0535, 0.0535, 0.018, MAT.lidarBand, 0.17, 0.931, 0.60);
+labelPlane(sideTex, 0.32, 0.20, 0.443, 0.58, 0.64, Math.PI / 2);
+labelPlane(sideTexFlip, 0.32, 0.20, -0.443, 0.58, 0.64, -Math.PI / 2);
+labelPlane(cautionTex, 0.34, 0.225, 0.05, 0.66, 0.994, 0);
+labelPlane(frontPanelTex, 0.30, 0.20, 0.02, 0.44, 0.994, 0);
 /* octagonal side sensor emblem, +X side only (side-profile photo;
    the front 3/4 photo shows the other side, with lettering instead) */
 const octMat = std(0xe9eef3, 0.35, 0.25);
-const octGeo = new THREE.CylinderGeometry(0.115, 0.115, 0.018, 8);
+const octGeo = new THREE.CylinderGeometry(0.095, 0.095, 0.018, 8);
 octGeo.rotateZ(Math.PI / 2); octGeo.rotateX(Math.PI / 8);
-part(octGeo, octMat, 0.458, 0.60, 0.78);
-const octRingGeo = new THREE.CylinderGeometry(0.078, 0.078, 0.024, 32);
+part(octGeo, octMat, 0.443, 0.58, 0.90);
+const octRingGeo = new THREE.CylinderGeometry(0.064, 0.064, 0.024, 32);
 octRingGeo.rotateZ(Math.PI / 2);
-part(octRingGeo, std(0xb9c8d6, 0.30, 0.30), 0.460, 0.60, 0.78);
-const octCoreGeo = new THREE.CylinderGeometry(0.040, 0.040, 0.028, 24);
+part(octRingGeo, std(0xb9c8d6, 0.30, 0.30), 0.445, 0.58, 0.90);
+const octCoreGeo = new THREE.CylinderGeometry(0.033, 0.033, 0.028, 24);
 octCoreGeo.rotateZ(Math.PI / 2);
-part(octCoreGeo, MAT.blackSoft, 0.462, 0.60, 0.78);
+part(octCoreGeo, MAT.blackSoft, 0.447, 0.58, 0.90);
 /* black mid box (battery / drive housing) behind the blue body */
-rbx(0.92, 0.55, 0.44, 0.04, MAT.blackPlas, 0, 0.585, -0.33);
+rbx(0.88, 0.54, 0.36, 0.04, MAT.blackPlas, 0, 0.59, 0.29);
 /* red e-stop on the mid-box top, right beside the console base,
    with a smaller red button on the other side */
-cyl(0.030, 0.030, 0.010, MAT.yellowBtn, 0.21, 0.865, -0.30);
-cyl(0.021, 0.024, 0.026, MAT.redBtn, 0.21, 0.883, -0.30);
-cyl(0.012, 0.014, 0.018, MAT.redBtn, -0.21, 0.869, -0.28);
-/* low operator platform between the mid box and the mast frame,
-   with the yellow edge strip at the rear entrance */
-bx(0.84, 0.05, 0.48, MAT.grayDeck, 0, 0.145, -0.79);
+cyl(0.030, 0.030, 0.010, MAT.yellowBtn, 0.21, 0.865, 0.36);
+cyl(0.021, 0.024, 0.026, MAT.redBtn, 0.21, 0.883, 0.36);
+cyl(0.012, 0.014, 0.018, MAT.redBtn, -0.21, 0.869, 0.38);
+/* low operator platform between the mid box and the mast frame —
+   the rear half of the vehicle — with the yellow edge strip
+   at the rear entrance */
+bx(0.84, 0.05, 1.06, MAT.grayDeck, 0, 0.145, -0.42);
 bx(0.84, 0.014, 0.04, MAT.yellowBtn, 0, 0.172, -0.99);
 /* mast: two slim vertical columns forming a narrow portal frame at the rear */
 [-0.40, 0.40].forEach(function (x) { bx(0.09, 1.90, 0.13, MAT.darkMetal, x, 1.10, -0.95); });
@@ -450,10 +451,10 @@ cyl(0.046, 0.050, 0.10, MAT.blackPlas, -0.27, 1.80, -0.87);
 cyl(0.020, 0.020, 0.012, MAT.darkMetal, -0.27, 1.745, -0.87);
 /* tiller console: slanted arm rising from the top deck, wide flat
    butterfly tiller head, panel module on a short post behind it */
-bx(0.20, 0.06, 0.20, MAT.darkMetal, 0, 0.875, -0.24);
-const arm = bx(0.11, 0.46, 0.13, MAT.blackPlas, 0, 1.06, -0.30); arm.rotation.x = -0.32;
+bx(0.20, 0.06, 0.20, MAT.darkMetal, 0, 0.89, 0.40);
+const arm = bx(0.11, 0.36, 0.13, MAT.blackPlas, 0, 1.00, 0.36); arm.rotation.x = -0.32;
 const tillerHead = new THREE.Group();
-tillerHead.position.set(0, 1.235, -0.375); tillerHead.rotation.x = -0.18;
+tillerHead.position.set(0, 1.04, 0.315); tillerHead.rotation.x = -0.18;
 gt.add(tillerHead);
 const ovalRingGeo = new THREE.TorusGeometry(0.16, 0.028, 12, 48);
 ovalRingGeo.rotateX(Math.PI / 2);
@@ -461,9 +462,9 @@ const ovalRing = part(ovalRingGeo, MAT.darkMetal, 0, 0, 0, tillerHead); ovalRing
 const ovalDiscGeo = new THREE.CylinderGeometry(0.155, 0.155, 0.022, 40);
 const ovalDisc = part(ovalDiscGeo, MAT.blackPlas, 0, -0.012, 0, tillerHead); ovalDisc.scale.set(1.45, 1, 1);
 /* operator panel — layout matched to the real interface module */
-const panelPost = bx(0.055, 0.22, 0.055, MAT.darkMetal, 0, 1.30, -0.43); panelPost.rotation.x = -0.2;
+const panelPost = bx(0.055, 0.22, 0.055, MAT.darkMetal, 0, 1.13, 0.26); panelPost.rotation.x = -0.2;
 const panel = new THREE.Group();
-panel.position.set(0, 1.40, -0.42);
+panel.position.set(0, 1.17, 0.27);
 panel.rotation.order = 'YXZ'; panel.rotation.y = Math.PI; panel.rotation.x = -0.26;
 gt.add(panel);
 rbx(0.37, 0.33, 0.055, 0.018, MAT.blackPlas, 0, 0, 0, panel);
@@ -487,14 +488,14 @@ function cable(points, r, mat) {
   const pts = [];
   for (let i = 0; i <= 60; i++) {
     const t = i / 60, a = t * Math.PI * 2 * 5;
-    pts.push(new THREE.Vector3(0.085 + Math.cos(a) * 0.028, 1.16 - t * 0.26, -0.31 + Math.sin(a) * 0.028));
+    pts.push(new THREE.Vector3(0.085 + Math.cos(a) * 0.028, 1.06 - t * 0.22, 0.335 + Math.sin(a) * 0.028));
   }
   part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.008, 6), MAT.blackSoft, 0, 0, 0, gt);
 })();
-cable([[0.05, 1.26, -0.44], [0.10, 1.10, -0.40], [0.09, 0.95, -0.30], [0.06, 0.87, -0.24]], 0.009, MAT.yellowBtn);
+cable([[0.05, 1.15, 0.23], [0.10, 1.01, 0.27], [0.09, 0.92, 0.33], [0.06, 0.88, 0.38]], 0.009, MAT.yellowBtn);
 /* red and black cable loops at the console base (official render) */
-cable([[0.14, 0.87, -0.34], [0.20, 1.03, -0.38], [0.10, 1.07, -0.33], [0.03, 0.93, -0.30]], 0.011, MAT.redBtn);
-cable([[0.10, 0.87, -0.36], [0.15, 1.00, -0.40], [0.06, 1.03, -0.35], [0.01, 0.93, -0.32]], 0.010, MAT.blackSoft);
+cable([[0.14, 0.87, 0.36], [0.20, 1.00, 0.32], [0.10, 1.03, 0.37], [0.03, 0.90, 0.40]], 0.011, MAT.redBtn);
+cable([[0.10, 0.87, 0.34], [0.15, 0.97, 0.30], [0.06, 1.00, 0.35], [0.01, 0.90, 0.38]], 0.010, MAT.blackSoft);
 /* tow hitch pin/loop at the very rear, behind the mast base */
 bx(0.10, 0.08, 0.10, MAT.darkMetal, 0, 0.16, -1.04);
 part(new THREE.TorusGeometry(0.045, 0.013, 10, 24), MAT.darkMetal, 0, 0.15, -1.12);
