@@ -210,24 +210,70 @@ function diamondLogo(g, cx, cy, s, color) {
     g.fillRect(-w / 2, -h / 2, w, h); g.restore();
   });
 }
-/* side of the blue body: white logo + seegrid + GT10 */
+/* side of the blue body — the official render's scheme, used on both
+   sides: white diamond logo, lowercase "seegrid", "GT10" below, and a
+   vent dot column at the rear edge of the panel. On the +X plane
+   canvas-right maps to the rear; the flipped clone keeps the same
+   layout (and readable text) on the -X side. */
 const sideTex = makeTex(512, 256, function (g) {
   g.clearRect(0, 0, 512, 256);
-  diamondLogo(g, 92, 108, 105, '#ffffff');
+  diamondLogo(g, 150, 66, 80, '#ffffff');
   g.fillStyle = '#ffffff';
-  g.font = 'bold 62px Arial'; g.textAlign = 'left'; g.textBaseline = 'middle';
-  g.fillText('seegrid', 168, 104);
-  g.font = 'bold 32px Arial';
-  g.fillText('GT10', 170, 162);
+  g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.font = 'bold 56px Arial';
+  g.fillText('seegrid', 102, 138);
+  g.font = 'bold 31px Arial';
+  g.fillText('GT10', 106, 198);
+  g.fillStyle = 'rgba(8,38,58,0.50)';
+  for (let r = 0; r < 10; r++) for (let cix = 0; cix < 2; cix++) {
+    g.beginPath(); g.arc(472 + cix * 16, 52 + r * 15, 2.7, 0, 7); g.fill();
+  }
 });
 const sideTexFlip = sideTex.clone();
 sideTexFlip.wrapS = THREE.RepeatWrapping; sideTexFlip.repeat.x = -1; sideTexFlip.needsUpdate = true;
-/* mast top bar lettering */
+/* sensor head front face: small LED light bar above lowercase "seegrid" */
 const mastTex = makeTex(512, 128, function (g) {
   g.clearRect(0, 0, 512, 128);
-  g.fillStyle = '#e8edf1'; g.font = 'bold 64px Arial';
+  g.fillStyle = '#262b30'; rr(g, 196, 8, 120, 24, 6); g.fill();
+  g.fillStyle = '#cfe8cf';
+  [222, 256, 290].forEach(function (x) { g.beginPath(); g.arc(x, 20, 6, 0, 7); g.fill(); });
+  g.fillStyle = '#e8edf1'; g.font = 'bold 58px Arial';
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText('s e e g r i d', 256, 66);
+  g.fillText('seegrid', 256, 82);
+});
+/* small rainbow status strip on the side of the sensor head */
+const statusTex = makeTex(32, 128, function (g) {
+  const grad = g.createLinearGradient(0, 0, 0, 128);
+  grad.addColorStop(0, '#7fd4ff'); grad.addColorStop(0.35, '#8fe388');
+  grad.addColorStop(0.65, '#ffd76a'); grad.addColorStop(1, '#ff8a7a');
+  g.fillStyle = grad; g.fillRect(0, 0, 32, 128);
+});
+/* recessed rectangular panel outline, low on the blue body's front face */
+const frontPanelTex = makeTex(256, 224, function (g) {
+  g.clearRect(0, 0, 256, 224);
+  g.strokeStyle = 'rgba(9,48,78,0.38)'; g.lineWidth = 7;
+  rr(g, 10, 10, 236, 204, 10); g.stroke();
+});
+/* vertical SEEGRID lettering for the mast columns (side-profile photo) */
+const mastLetterTex = makeTex(128, 704, function (g) {
+  g.clearRect(0, 0, 128, 704);
+  g.fillStyle = '#dfe6ec'; g.font = 'bold 62px Arial';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  'SEEGRID'.split('').forEach(function (ch, i) { g.fillText(ch, 64, 54 + i * 100); });
+});
+/* warning plate mounted under the backrest (front 3/4 photo) */
+const warnPlateTex = makeTex(200, 150, function (g) {
+  g.fillStyle = '#f2f3f4'; g.fillRect(0, 0, 200, 150);
+  g.fillStyle = '#e8762c'; g.fillRect(0, 0, 200, 34);
+  g.fillStyle = '#ffffff'; g.font = 'bold 19px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('⚠ WARNING', 100, 18);
+  g.fillStyle = '#1b6fc2';
+  g.beginPath(); g.arc(38, 94, 24, 0, 7); g.fill();
+  g.fillStyle = '#ffffff'; g.font = 'bold 30px Arial';
+  g.fillText('i', 38, 96);
+  g.fillStyle = '#5a646c';
+  [80, 98, 116].forEach(function (y, i) { g.fillRect(76, y - 4, i === 1 ? 76 : 100, 8); });
+  g.strokeStyle = '#9aa2a8'; g.lineWidth = 4; g.strokeRect(2, 2, 196, 146);
 });
 /* front CAUTION label */
 const cautionTex = makeTex(256, 170, function (g) {
@@ -243,7 +289,7 @@ const cautionTex = makeTex(256, 170, function (g) {
 /* skirt warning text */
 const noRideTex = makeTex(256, 160, function (g) {
   g.clearRect(0, 0, 256, 160);
-  g.fillStyle = '#e8edf1'; g.font = 'bold 27px Arial'; g.textAlign = 'center';
+  g.fillStyle = '#e8edf1'; g.font = 'italic bold 27px Arial'; g.textAlign = 'center';
   g.fillText('UNAUTHORIZED', 128, 34);
   g.fillText('RIDING', 128, 76);
   g.fillText('PROHIBITED', 128, 118);
@@ -330,66 +376,92 @@ function labelPlane(tex, w, h, x, y, z, ry) {
 /* wheels (mostly tucked under the skirt) */
 const frontWheel = cyl(0.095, 0.095, 0.07, MAT.tire, 0, 0.095, 0.70); frontWheel.rotation.z = Math.PI / 2;
 [-0.36, 0.36].forEach(function (x) {
-  const w = cyl(0.06, 0.06, 0.05, MAT.tire, x, 0.06, -0.84); w.rotation.z = Math.PI / 2;
+  const w = cyl(0.06, 0.06, 0.05, MAT.tire, x, 0.06, -0.90); w.rotation.z = Math.PI / 2;
 });
-/* black chassis skirt */
+/* black chassis skirt, full length */
 rbx(0.98, 0.24, 2.02, 0.03, MAT.blackPlas, 0, 0.20, 0);
-bx(0.46, 0.05, 0.24, MAT.darkMetal, 0, 0.055, 1.09);           // front hitch plate
-[-0.80, 0.80].forEach(function (z) {                          // skirt bolts
+bx(0.80, 0.07, 0.30, MAT.blackPlas, 0, 0.075, 1.13);           // low front foot protruding ahead of the skirt
+bx(0.80, 0.10, 0.04, MAT.blackPlas, 0, 0.09, 1.27);            // its upturned front lip
+[-0.82, -0.30, 0.30, 0.82].forEach(function (z) {             // skirt bolt heads
   [-1, 1].forEach(function (s) {
     const b = cyl(0.013, 0.013, 0.012, MAT.steel, s * 0.493, 0.17, z); b.rotation.z = Math.PI / 2;
   });
 });
-labelPlane(noRideTex, 0.30, 0.19, 0.493, 0.20, -0.55, Math.PI / 2);
-labelPlane(noRideFlip, 0.30, 0.19, -0.493, 0.20, -0.55, -Math.PI / 2);
-/* blue body */
-rbx(0.92, 0.54, 1.30, 0.045, MAT.bluePaint, 0, 0.59, 0.32);
-labelPlane(sideTex, 0.62, 0.31, 0.463, 0.58, 0.34, Math.PI / 2);
-labelPlane(sideTexFlip, 0.62, 0.31, -0.463, 0.58, 0.34, -Math.PI / 2);
-labelPlane(cautionTex, 0.34, 0.225, 0, 0.58, 0.972, 0);
-/* black deck on the hood + LiDAR puck */
-bx(0.66, 0.025, 0.55, MAT.grayDeck, 0, 0.868, -0.02);
-cyl(0.045, 0.05, 0.03, MAT.darkMetal, 0.14, 0.895, -0.02);
-cyl(0.052, 0.052, 0.058, MAT.lidarTop, 0.14, 0.938, -0.02);
-cyl(0.0535, 0.0535, 0.02, MAT.lidarBand, 0.14, 0.93, -0.02);
-/* rear body block (battery / drive housing behind the hood) */
-rbx(0.92, 0.52, 0.34, 0.03, MAT.blackPlas, 0, 0.58, -0.50);
-/* e-stops on the rear body top corners */
-[-0.33, 0.33].forEach(function (x) {
-  cyl(0.028, 0.028, 0.008, MAT.yellowBtn, x, 0.845, -0.45);
-  cyl(0.020, 0.023, 0.024, MAT.redBtn, x, 0.86, -0.45);
+/* UNAUTHORIZED RIDING PROHIBITED on the skirt sides: front section
+   (front 3/4 photo) and rear platform section (side-profile photo) */
+[0.34, -0.72].forEach(function (z) {
+  labelPlane(noRideTex, 0.36, 0.20, 0.493, 0.20, z, Math.PI / 2);
+  labelPlane(noRideFlip, 0.36, 0.20, -0.493, 0.20, z, -Math.PI / 2);
 });
-/* operator platform + lime edge strip */
-bx(0.80, 0.05, 0.42, MAT.grayDeck, 0, 0.145, -0.80);
-bx(0.80, 0.012, 0.03, MAT.limeStrip, 0, 0.168, -0.605);
-/* mast: two posts, crossbar, backrest */
-[-0.415, 0.415].forEach(function (x) { bx(0.09, 1.98, 0.11, MAT.darkMetal, x, 1.09, -0.94); });
-bx(0.92, 0.07, 0.05, MAT.darkMetal, 0, 1.02, -0.94);
-const cushion = rbx(0.56, 0.30, 0.13, 0.05, MAT.blackSoft, 0, 1.06, -0.86); cushion.rotation.x = -0.08;
-/* mast top sensor bar */
-rbx(0.96, 0.22, 0.17, 0.03, MAT.darkMetal, 0, 1.94, -0.94);
-bx(0.18, 0.045, 0.012, MAT.blackSoft, 0, 2.015, -0.85);
-[-0.04, 0, 0.04].forEach(function (x) {
-  const d = cyl(0.006, 0.006, 0.006, MAT.lidarBand, x, 2.015, -0.843); d.rotation.x = Math.PI / 2;
+/* blue front body: chunky box with a dark sloped top deck */
+rbx(0.92, 0.52, 1.06, 0.06, MAT.bluePaint, 0, 0.58, 0.42);
+const deckSlope = bx(0.70, 0.03, 0.52, MAT.grayDeck, 0, 0.845, 0.52); deckSlope.rotation.x = 0.22;
+bx(0.70, 0.025, 0.34, MAT.grayDeck, 0, 0.845, 0.02);
+/* LiDAR puck on the black top deck, just in front of the console base */
+cyl(0.048, 0.052, 0.025, MAT.darkMetal, 0.17, 0.870, 0.02);
+cyl(0.052, 0.052, 0.055, MAT.lidarTop, 0.17, 0.910, 0.02);
+cyl(0.0535, 0.0535, 0.018, MAT.lidarBand, 0.17, 0.902, 0.02);
+labelPlane(sideTex, 0.60, 0.30, 0.463, 0.58, 0.44, Math.PI / 2);
+labelPlane(sideTexFlip, 0.60, 0.30, -0.463, 0.58, 0.44, -Math.PI / 2);
+labelPlane(cautionTex, 0.34, 0.225, 0.05, 0.66, 0.953, 0);
+labelPlane(frontPanelTex, 0.30, 0.20, 0.02, 0.43, 0.953, 0);
+/* octagonal side sensor emblem, +X side only (side-profile photo;
+   the front 3/4 photo shows the other side, with lettering instead) */
+const octMat = std(0xe9eef3, 0.35, 0.25);
+const octGeo = new THREE.CylinderGeometry(0.115, 0.115, 0.018, 8);
+octGeo.rotateZ(Math.PI / 2); octGeo.rotateX(Math.PI / 8);
+part(octGeo, octMat, 0.458, 0.60, 0.78);
+const octRingGeo = new THREE.CylinderGeometry(0.078, 0.078, 0.024, 32);
+octRingGeo.rotateZ(Math.PI / 2);
+part(octRingGeo, std(0xb9c8d6, 0.30, 0.30), 0.460, 0.60, 0.78);
+const octCoreGeo = new THREE.CylinderGeometry(0.040, 0.040, 0.028, 24);
+octCoreGeo.rotateZ(Math.PI / 2);
+part(octCoreGeo, MAT.blackSoft, 0.462, 0.60, 0.78);
+/* black mid box (battery / drive housing) behind the blue body */
+rbx(0.92, 0.55, 0.44, 0.04, MAT.blackPlas, 0, 0.585, -0.33);
+/* red e-stop on the mid-box top, right beside the console base,
+   with a smaller red button on the other side */
+cyl(0.030, 0.030, 0.010, MAT.yellowBtn, 0.21, 0.865, -0.30);
+cyl(0.021, 0.024, 0.026, MAT.redBtn, 0.21, 0.883, -0.30);
+cyl(0.012, 0.014, 0.018, MAT.redBtn, -0.21, 0.869, -0.28);
+/* low operator platform between the mid box and the mast frame,
+   with the yellow edge strip at the rear entrance */
+bx(0.84, 0.05, 0.48, MAT.grayDeck, 0, 0.145, -0.79);
+bx(0.84, 0.014, 0.04, MAT.yellowBtn, 0, 0.172, -0.99);
+/* mast: two slim vertical columns forming a narrow portal frame at the rear */
+[-0.40, 0.40].forEach(function (x) { bx(0.09, 1.90, 0.13, MAT.darkMetal, x, 1.10, -0.95); });
+labelPlane(mastLetterTex, 0.11, 0.62, 0.449, 1.48, -0.95, Math.PI / 2);
+labelPlane(mastLetterTex, 0.11, 0.62, -0.449, 1.48, -0.95, -Math.PI / 2);
+bx(0.02, 1.30, 0.10, std(0x8f979e, 0.50, 0.40), -0.352, 1.22, -0.95);   // lighter grey inner panel on one column
+/* cross members, backrest cushion and warning plate for the operator:
+   crossbar at backrest height, cushion mounted on its front face below it */
+bx(0.71, 0.14, 0.06, MAT.darkMetal, 0, 1.14, -0.95);
+const cushion = rbx(0.54, 0.24, 0.12, 0.05, MAT.blackSoft, 0, 0.98, -0.885); cushion.rotation.x = -0.06;
+bx(0.71, 0.17, 0.04, MAT.darkMetal, 0, 0.80, -0.95);
+labelPlane(warnPlateTex, 0.20, 0.15, 0, 0.80, -0.928, 0);
+/* sensor head bridging the columns, overhanging forward, lenses underneath */
+rbx(0.94, 0.20, 0.36, 0.03, MAT.darkMetal, 0, 1.96, -0.87);
+labelPlane(mastTex, 0.50, 0.125, 0, 1.97, -0.688, 0);
+labelPlane(statusTex, 0.05, 0.12, -0.473, 1.98, -0.87, -Math.PI / 2);
+[-0.30, -0.10, 0.10, 0.30].forEach(function (x) {
+  cyl(0.011, 0.011, 0.010, MAT.lidarBand, x, 1.852, -0.78);
 });
-labelPlane(mastTex, 0.58, 0.145, 0, 1.925, -0.852, 0);
-[-0.26, 0.26].forEach(function (x) {                          // camera modules under the bar
-  bx(0.13, 0.09, 0.07, MAT.blackPlas, x, 1.79, -0.90);
-  const lens = cyl(0.018, 0.018, 0.02, MAT.darkMetal, x, 1.755, -0.865); lens.rotation.x = 0.9;
-});
-/* console column + steering wheel */
-bx(0.16, 0.10, 0.16, MAT.darkMetal, 0, 0.90, -0.28);
-const column = bx(0.07, 0.44, 0.07, MAT.darkMetal, 0, 1.12, -0.33); column.rotation.x = -0.18;
-const wheel = new THREE.Group(); wheel.position.set(0, 1.13, -0.35); wheel.rotation.x = -1.05; gt.add(wheel);
-part(new THREE.TorusGeometry(0.185, 0.018, 12, 40), MAT.blackPlas, 0, 0, 0, wheel);
-const hub = part(new THREE.CylinderGeometry(0.036, 0.036, 0.05, 20), MAT.darkMetal, 0, 0, 0, wheel); hub.rotation.x = Math.PI / 2;
-for (let i = 0; i < 3; i++) {
-  const sp = part(new THREE.BoxGeometry(0.028, 0.165, 0.012), MAT.darkMetal, 0, 0.085, 0, wheel);
-  const holder = new THREE.Group(); holder.rotation.z = i * Math.PI * 2 / 3; wheel.add(holder);
-  holder.add(sp); sp.position.set(0, 0.085, 0);
-}
+cyl(0.046, 0.050, 0.10, MAT.blackPlas, -0.27, 1.80, -0.87);
+cyl(0.020, 0.020, 0.012, MAT.darkMetal, -0.27, 1.745, -0.87);
+/* tiller console: slanted arm rising from the top deck, wide flat
+   butterfly tiller head, panel module on a short post behind it */
+bx(0.20, 0.06, 0.20, MAT.darkMetal, 0, 0.875, -0.24);
+const arm = bx(0.11, 0.46, 0.13, MAT.blackPlas, 0, 1.06, -0.30); arm.rotation.x = -0.32;
+const tillerHead = new THREE.Group();
+tillerHead.position.set(0, 1.235, -0.375); tillerHead.rotation.x = -0.18;
+gt.add(tillerHead);
+const ovalRingGeo = new THREE.TorusGeometry(0.16, 0.028, 12, 48);
+ovalRingGeo.rotateX(Math.PI / 2);
+const ovalRing = part(ovalRingGeo, MAT.darkMetal, 0, 0, 0, tillerHead); ovalRing.scale.set(1.45, 1, 1);
+const ovalDiscGeo = new THREE.CylinderGeometry(0.155, 0.155, 0.022, 40);
+const ovalDisc = part(ovalDiscGeo, MAT.blackPlas, 0, -0.012, 0, tillerHead); ovalDisc.scale.set(1.45, 1, 1);
 /* operator panel — layout matched to the real interface module */
-const panelPost = bx(0.055, 0.22, 0.055, MAT.darkMetal, 0, 1.24, -0.385); panelPost.rotation.x = -0.2;
+const panelPost = bx(0.055, 0.22, 0.055, MAT.darkMetal, 0, 1.30, -0.43); panelPost.rotation.x = -0.2;
 const panel = new THREE.Group();
 panel.position.set(0, 1.40, -0.42);
 panel.rotation.order = 'YXZ'; panel.rotation.y = Math.PI; panel.rotation.x = -0.26;
@@ -405,13 +477,27 @@ const keySw = cyl(0.012, 0.012, 0.014, MAT.steel, 0.125, -0.005, 0.033, panel); 
 const keyBlade = bx(0.008, 0.032, 0.004, MAT.darkMetal, 0.125, -0.032, 0.036, panel); keyBlade.rotation.z = 0.35;
 const greenRing = part(new THREE.TorusGeometry(0.018, 0.004, 10, 24), MAT.steel, 0, -0.132, 0.030, panel);
 const greenBtn = cyl(0.0145, 0.0145, 0.012, MAT.greenBtn, 0, -0.132, 0.032, panel); greenBtn.rotation.x = Math.PI / 2;
-/* cables from the console down into the body */
+cyl(0.011, 0.011, 0.014, MAT.redBtn, -0.10, 0.172, 0, panel);   // small red button on the panel's top edge
+/* cables: coiled cord hanging from the tiller arm + yellow cable at the panel base */
 function cable(points, r, mat) {
   const curve = new THREE.CatmullRomCurve3(points.map(function (p) { return new THREE.Vector3(p[0], p[1], p[2]); }));
   part(new THREE.TubeGeometry(curve, 20, r, 8), mat, 0, 0, 0, gt);
 }
-cable([[0.16, 0.90, -0.30], [0.25, 0.78, -0.40], [0.23, 0.62, -0.32], [0.16, 0.52, -0.20]], 0.013, MAT.redBtn);
-cable([[0.20, 0.90, -0.34], [0.28, 0.76, -0.44], [0.26, 0.60, -0.36], [0.19, 0.52, -0.24]], 0.011, MAT.blackSoft);
+(function () {
+  const pts = [];
+  for (let i = 0; i <= 60; i++) {
+    const t = i / 60, a = t * Math.PI * 2 * 5;
+    pts.push(new THREE.Vector3(0.085 + Math.cos(a) * 0.028, 1.16 - t * 0.26, -0.31 + Math.sin(a) * 0.028));
+  }
+  part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.008, 6), MAT.blackSoft, 0, 0, 0, gt);
+})();
+cable([[0.05, 1.26, -0.44], [0.10, 1.10, -0.40], [0.09, 0.95, -0.30], [0.06, 0.87, -0.24]], 0.009, MAT.yellowBtn);
+/* red and black cable loops at the console base (official render) */
+cable([[0.14, 0.87, -0.34], [0.20, 1.03, -0.38], [0.10, 1.07, -0.33], [0.03, 0.93, -0.30]], 0.011, MAT.redBtn);
+cable([[0.10, 0.87, -0.36], [0.15, 1.00, -0.40], [0.06, 1.03, -0.35], [0.01, 0.93, -0.32]], 0.010, MAT.blackSoft);
+/* tow hitch pin/loop at the very rear, behind the mast base */
+bx(0.10, 0.08, 0.10, MAT.darkMetal, 0, 0.16, -1.04);
+part(new THREE.TorusGeometry(0.045, 0.013, 10, 24), MAT.darkMetal, 0, 0.15, -1.12);
 /* blue spot safety light on the floor ahead + its lamp */
 const spot = new THREE.Mesh(new THREE.CircleGeometry(0.32, 32),
   new THREE.MeshBasicMaterial({ color: 0x2288ff, transparent: true, opacity: 0.5, depthWrite: false }));
