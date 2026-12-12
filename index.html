@@ -253,6 +253,100 @@ const spot = new THREE.Mesh(new THREE.CircleGeometry(0.32, 32),
 spot.rotation.x = -Math.PI / 2; spot.position.set(0, 0.012, 1.47); scene.add(spot);
 
 
+/* operator panel face — drawn from the real interface module:
+   SEEGRID header, dark touchscreen, arrow keys, soft keys, keypad
+   (white 0-9 with blue / red / green function keys). The e-stop,
+   key switch and green pushbutton are 3D parts on the right/bottom. */
+const panelTex = makeTex(512, 460, function (g) {
+  g.fillStyle = '#101214'; rr(g, 0, 0, 512, 460, 20); g.fill();
+  g.fillStyle = '#181b1e'; rr(g, 14, 14, 484, 432, 14); g.fill();
+  /* header */
+  diamondLogo(g, 52, 42, 40, '#dfe6ec');
+  g.fillStyle = '#dfe6ec'; g.font = 'bold 27px Arial'; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillText('SEEGRID', 82, 43);
+  /* touchscreen */
+  g.fillStyle = '#05080b'; rr(g, 96, 62, 272, 166, 8); g.fill();
+  const grad = g.createLinearGradient(96, 62, 368, 228);
+  grad.addColorStop(0, 'rgba(70,120,160,0.20)'); grad.addColorStop(0.5, 'rgba(20,40,60,0.05)'); grad.addColorStop(1, 'rgba(90,140,180,0.14)');
+  g.fillStyle = grad; rr(g, 96, 62, 272, 166, 8); g.fill();
+  g.fillStyle = '#14405e'; g.fillRect(108, 74, 248, 24);
+  g.fillStyle = '#39617f'; g.fillRect(108, 110, 190, 13); g.fillRect(108, 133, 225, 13); g.fillRect(108, 156, 160, 13);
+  g.fillStyle = '#1b9bd8'; g.fillRect(108, 188, 74, 26);
+  g.fillStyle = '#28455c'; g.fillRect(192, 188, 74, 26); g.fillRect(276, 188, 74, 26);
+  /* arrow keys, left of screen */
+  const glyphs = ['▲', '▲', '▼', '▼'];
+  for (let i = 0; i < 4; i++) {
+    g.fillStyle = '#23272c'; rr(g, 32, 66 + i * 42, 46, 34, 7); g.fill();
+    g.strokeStyle = '#454c54'; g.lineWidth = 1.5; rr(g, 32, 66 + i * 42, 46, 34, 7); g.stroke();
+    g.fillStyle = '#cfd6dc'; g.font = '15px Arial'; g.textAlign = 'center';
+    g.fillText(glyphs[i], 55, 84 + i * 42);
+  }
+  /* soft keys under the screen */
+  for (let i = 0; i < 4; i++) {
+    g.fillStyle = '#20242a'; rr(g, 100 + i * 66, 240, 56, 26, 6); g.fill();
+    g.strokeStyle = '#454c54'; rr(g, 100 + i * 66, 240, 56, 26, 6); g.stroke();
+    g.fillStyle = '#8d979f'; g.fillRect(114 + i * 66, 250, 28, 5);
+  }
+  /* keypad */
+  function key(x, y, fill, label, labelColor) {
+    g.fillStyle = fill; rr(g, x, y, 42, 46, 7); g.fill();
+    g.fillStyle = labelColor; g.font = 'bold 23px Arial'; g.textAlign = 'center';
+    g.fillText(label, x + 21, y + 24);
+  }
+  const kx = function (i) { return 26 + i * 48; };
+  key(kx(0), 284, '#1b9bd8', '↩', '#fff');
+  ['1', '2', '3', '4', '5'].forEach(function (n, i) { key(kx(1 + i), 284, '#e9edf0', n, '#14181c'); });
+  key(kx(6), 284, '#1b9bd8', '✕', '#fff');
+  key(kx(0), 340, '#c0272d', '∅', '#fff');
+  ['6', '7', '8', '9', '0'].forEach(function (n, i) { key(kx(1 + i), 340, '#e9edf0', n, '#14181c'); });
+  key(kx(6), 340, '#2e9e4f', '↵', '#fff');
+  /* right column: faint operator / rotate icons (key switch sits here in 3D) */
+  g.strokeStyle = '#7d8892'; g.lineWidth = 3;
+  g.beginPath(); g.arc(430, 236, 10, 0, 7); g.stroke();
+  g.beginPath(); g.arc(430, 262, 17, Math.PI * 1.05, Math.PI * 1.95); g.stroke();
+  g.beginPath(); g.arc(430, 322, 15, -0.6, 3.6); g.stroke();
+  g.beginPath(); g.moveTo(447, 310); g.lineTo(452, 322); g.lineTo(439, 323); g.closePath();
+  g.fillStyle = '#7d8892'; g.fill();
+});
+
+/* ================= operator panel on Rodrigo's model =================
+   His GLB's panel module has a blank face, so the correct interface
+   module face (canvas texture above + 3D e-stop / key switch / green
+   button) is mounted onto it as separate geometry. The transform was
+   fitted to the module's operator-facing surface by raycasting the
+   GLB from the operator's eye positions: the face is a steep lectern
+   plane, tilted ~50 deg, its texture-right side toward the operator's
+   right (world -X), matching the real module in the reference photos.
+   A shallow black bezel behind the face bridges the module's slightly
+   crowned surface so the panel sits flush, not floating. */
+const panelGroup = new THREE.Group();
+const pN = new THREE.Vector3(-0.2077, 0.6356, -0.7436).normalize();
+const pX = new THREE.Vector3(-0.9631, 0.0000, 0.2690).normalize();
+const pY = new THREE.Vector3().crossVectors(pN, pX).normalize();
+const pXo = new THREE.Vector3().crossVectors(pY, pN).normalize();
+panelGroup.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(pXo, pY, pN));
+panelGroup.position.set(-0.062, 1.311, 0.066).addScaledVector(pN, 0.010);
+gt.add(panelGroup);
+
+const PANEL_W = 0.285, PANEL_H = 0.26, FACE_Z = 0.009;
+rbx(PANEL_W + 0.016, PANEL_H + 0.016, 0.016, 0.006, MAT.blackPlas, 0, 0, 0, panelGroup);
+const panelFace = new THREE.Mesh(new THREE.PlaneGeometry(PANEL_W, PANEL_H),
+  new THREE.MeshStandardMaterial({ map: panelTex, roughness: 0.38, metalness: 0.05, envMapIntensity: 0.5 }));
+panelFace.position.z = FACE_Z;
+panelGroup.add(panelFace);
+/* 3D controls on the face, at the real module's layout positions
+   (fractions of the old procedural face, scaled to this face size) */
+const estopU = (0.125 / 0.35) * PANEL_W, estopV = (0.098 / 0.315) * PANEL_H;
+const estopBase = cyl(0.030, 0.030, 0.007, MAT.yellowBtn, estopU, estopV, FACE_Z + 0.003, panelGroup); estopBase.rotation.x = Math.PI / 2;
+const estopBtn = cyl(0.022, 0.025, 0.022, MAT.redBtn, estopU, estopV, FACE_Z + 0.014, panelGroup); estopBtn.rotation.x = Math.PI / 2;
+const estopCap = part(new THREE.SphereGeometry(0.022, 20, 12), MAT.redBtn, estopU, estopV, FACE_Z + 0.024, panelGroup); estopCap.scale.z = 0.45;
+const keyV = (-0.005 / 0.315) * PANEL_H;
+const keySw = cyl(0.010, 0.010, 0.012, MAT.steel, estopU, keyV, FACE_Z + 0.003, panelGroup); keySw.rotation.x = Math.PI / 2;
+const keyBlade = bx(0.007, 0.027, 0.0035, MAT.darkMetal, estopU, keyV - 0.023, FACE_Z + 0.006, panelGroup); keyBlade.rotation.z = 0.35;
+const greenV = (-0.132 / 0.315) * PANEL_H;
+part(new THREE.TorusGeometry(0.015, 0.0033, 10, 24), MAT.steel, 0, greenV, FACE_Z + 0.001, panelGroup);
+const greenBtn = cyl(0.012, 0.012, 0.010, MAT.greenBtn, 0, greenV, FACE_Z + 0.002, panelGroup); greenBtn.rotation.x = Math.PI / 2;
+
 /* ================= props ================= */
 function makePallet() {
   const p = new THREE.Group();
