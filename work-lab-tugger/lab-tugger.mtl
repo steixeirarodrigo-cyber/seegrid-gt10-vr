@@ -1,0 +1,292 @@
+newmtl Glossy_5B5B5B_6b5ebf7e-112c-443a-b5b2-2a5e2239dde6_o_1.770713.8411780.25674070.25674077.968165_r0.65_m0.95_hs-86.8
+Kd  0.3568628 0.3568628 0.3568628
+Ks  0.3568628 0.3568628 0.3568628
+Ka  0 0 0
+d  1
+Ns  352.4435
+illum 5
+map_Kd 6b5ebf7e-112c-443a-b5b2-2a5e2239dde6.png
+
+
+
+
+
+newmtl Phong_FFFFFF_r0.97
+Kd  1 1 1
+Ks  0 0 0
+Ka  0 0 0
+d  1
+Ns  29.99997
+illum 2
+
+
+
+
+
+newmtl Plastic_Glossy_7F7F7F_6b5ebf7e-112c-443a-b5b2-2a5e2239dde6_o_1.770713.8411780.25674070.25674077.968165_r0.65_m0.95_hs-86.8
+Kd  0.4980392 0.4980392 0.4980392
+Ks  0.4980392 0.4980392 0.4980392
+Ka  0 0 0
+d  1
+Ns  352.4435
+illum 5
+map_Kd 6b5ebf7e-112c-443a-b5b2-2a5e2239dde6.png
+
+
+
+
+
+newmtl Reflective_140809_r0.08_m0.96_clearcoat
+Kd  0.07843138 0.03137255 0.03529412
+Ks  0.1147357 0.06953067 0.07329774
+Ka  0 0 0
+d  1
+Ns  915.6294
+illum 5
+
+
+
+
+
+newmtl Standard_0D0404_0e7f8630-4878-4910-aa03-4fc935256a58_o_4.6631028.5710922.0938972.093897352.1482
+Kd  0.05098039 0.01568628 0.01568628
+Ks  0 0 0
+Ka  0 0 0
+d  1
+Ns  0
+illum 1
+map_Kd 0e7f8630-4878-4910-aa03-4fc935256a58.png
+
+
+
+
+
+newmtl black_plastic_Phong_17191C_r0.97
+Kd  0.09019608 0.09803922 0.1098039
+Ks  0 0 0
+Ka  0 0 0
+d  1
+Ns  29.99997
+illum 2
+
+
+
+
+
+newmtl black_plastic_Standard_17181A
+Kd  0.09019608 0.09411765 0.1019608
+Ks  0 0 0
+Ka  0 0 0
+d  1
+Ns  0
+illum 1
+
+
+
+
+
+newmtl dark_metal_Phong_24282C_r0.97
+Kd  0.1411765 0.1568628 0.172549
+Ks  0 0 0
+Ka  0 0 0
+d  1
+Ns  29.99997
+illum 2
+
+
+
+
+
+newmtl dark_metal_Standard_3A3D40
+Kd  0.227451 0.2392157 0.2509804
+Ks  0 0 0
+Ka  0 0 0
+d  1
+Ns  0
+illum 1
+
+
+
+
+
+newmtl green_btn_Standard_1F9D4D
+Kd  0.1215686 0.6156863 0.3019608
+Ks  0 0 0
+Ka  0 0 0
+d  1
+Ns  0
+illum 1
+
+
+
+
+
+newmtl label_caution_Phong_F7C948_r0.97
+Kd  0.9686275 0.7882353 0.282353
+Ks  0 0 0
+Ka  0 0 0
+d  1
+Ns  29.99997
+illum 2
+
+
+
+
+
+newmtl label_white_Phong_DFE6EC_r0.97
+Kd  0.8745098 0.9019608 0.9254902
+Ks  0 0 0
+Ka  0 0 0
+d  1
+Ns  29.99997
+illum 2
+
+
+
+
+
+newmtl label_white_Phong_FFFFFF_r0.97
+Kd  1 1 1
+Ks  0 0 0
+Ka  0 0 0
+d  1
+Ns  29.99997
+illum 2
+
+
+
+
+
+newmtl lidar_blue_Phong_14507E_r0.97
+Kd  0.07843138 0.3137255 0.4941176
+Ks  0 0 0
+Ka  0 0 0
+d  1
+Ns  29.99997
+illum 2
+
+
+
+
+
+newmtl lidar_gray_Phong_3A4046_r0.97
+Kd  0.227451 0.2509804 0.2745098
+Ks  0 0 0
+Ka  0 0 0
+d  1
+Ns  29.99997
+illum 2
+
+
+
+
+
+newmtl panel_face_Phong_14181C_r0.97
+Kd  0.07843138 0.09411765 0.1098039
+Ks  0 0 0
+Ka  0 0 0
+d  1
+Ns  29.99997
+illum 2
+
+
+
+
+
+newmtl panel_face_Standard_FFFFFF_panel-face_o
+Kd  1 1 1
+Ks  0 0 0
+Ka  0 0 0
+d  1
+Ns  0
+illum 1
+map_Kd panel-face.png
+
+
+
+
+
+newmtl red_Phong_C0272D_r0.97
+Kd  0.7529412 0.1529412 0.1764706
+Ks  0 0 0
+Ka  0 0 0
+d  1
+Ns  29.99997
+illum 2
+
+
+
+
+
+newmtl red_Standard_C1272D
+Kd  0.7568628 0.1529412 0.1764706
+Ks  0 0 0
+Ka  0 0 0
+d  1
+Ns  0
+illum 1
+
+
+
+
+
+newmtl seegrid_blue_Phong_1B9BD8_r0.97
+Kd  0.1058824 0.6078432 0.8470588
+Ks  0 0 0
+Ka  0 0 0
+d  1
+Ns  29.99997
+illum 2
+
+
+
+
+
+newmtl silver_Standard_B9BDC4
+Kd  0.7254902 0.7411765 0.7686275
+Ks  0 0 0
+Ka  0 0 0
+d  1
+Ns  0
+illum 1
+
+
+
+
+
+newmtl tire_black_Phong_0B0B0C_r0.97
+Kd  0.04313726 0.04313726 0.04705882
+Ks  0 0 0
+Ka  0 0 0
+d  1
+Ns  29.99997
+illum 2
+
+
+
+
+
+newmtl yellow_Phong_F2B705_r0.97
+Kd  0.9490196 0.7176471 0.01960784
+Ks  0 0 0
+Ka  0 0 0
+d  1
+Ns  29.99997
+illum 2
+
+
+
+
+
+newmtl yellow_Standard_F2C500
+Kd  0.9490196 0.772549 0
+Ks  0 0 0
+Ka  0 0 0
+d  1
+Ns  0
+illum 1
+
+
+
+
+

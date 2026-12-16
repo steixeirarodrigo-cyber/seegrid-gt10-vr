@@ -1,0 +1,1678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Seegrid GT10 — Operator Training · Module 1: Pre-Operation + Start-Up</title>
+<style>
+  html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#eef3f8;
+    font-family: "Segoe UI", Arial, Helvetica, sans-serif; color:#12395c; }
+  #app { position:fixed; inset:0; }
+  canvas { display:block; }
+
+  /* ---------- start card ---------- */
+  #card { position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+    background:rgba(238,243,248,.55); z-index:20; }
+  #card .box { background:#ffffff; border:1px solid #bcd6ee; border-radius:14px;
+    box-shadow:0 12px 40px rgba(18,57,92,.25); max-width:540px; width:calc(100% - 40px);
+    padding:26px 30px 22px; }
+  #card h1 { margin:0 0 6px; font-size:25px; color:#0d5aa6; letter-spacing:.2px; }
+  #card p.sub { margin:0 0 14px; font-size:15px; color:#33536e; }
+  #card ul { margin:0 0 18px; padding-left:18px; font-size:13.5px; line-height:1.55; color:#33536e; }
+  #card ul b { color:#0d5aa6; }
+  .btnrow { display:flex; gap:10px; flex-wrap:wrap; }
+  button { font:inherit; cursor:pointer; border-radius:8px; border:1px solid #0d5aa6;
+    background:#0d5aa6; color:#fff; padding:10px 18px; font-size:15px; }
+  button.secondary { background:#fff; color:#0d5aa6; }
+  button:disabled { opacity:.45; cursor:default; }
+  #vrNote { font-size:12.5px; color:#5a748c; margin-top:10px; min-height:16px; }
+
+  /* ---------- training HUD ---------- */
+  #hud { position:fixed; left:14px; top:14px; z-index:15; max-width:400px;
+    background:rgba(255,255,255,.94); border:1px solid #bcd6ee; border-radius:12px;
+    padding:12px 16px 10px; box-shadow:0 4px 16px rgba(18,57,92,.18); display:none; }
+  #hud .kicker { font-size:11px; font-weight:700; letter-spacing:1.2px; color:#0d5aa6; }
+  #hud h2 { margin:3px 0 5px; font-size:17px; color:#12395c; }
+  #hud p { margin:0 0 6px; font-size:13.5px; line-height:1.45; color:#33536e; }
+  #hud p.fb { color:#177245; font-weight:600; display:none; }
+  #hud .bar { height:6px; background:#dcebf7; border-radius:3px; overflow:hidden; margin-top:6px; }
+  #hud .bar i { display:block; height:100%; background:#0d5aa6; width:0%; transition:width .4s; }
+
+  /* ---------- go-to bar ---------- */
+  #goto { position:fixed; left:50%; bottom:14px; transform:translateX(-50%); z-index:15;
+    background:rgba(255,255,255,.92); border:1px solid #bcd6ee; border-radius:10px;
+    padding:7px 10px; display:flex; align-items:center; gap:8px;
+    box-shadow:0 4px 16px rgba(18,57,92,.18); font-size:13.5px; white-space:nowrap; }
+  #goto span { color:#33536e; }
+  #goto button { background:#e8f2fb; color:#0d5aa6; border:1px solid #9ec2e6;
+    padding:6px 12px; font-size:13.5px; }
+  #goto button.active { background:#0d5aa6; color:#fff; }
+  #goto button.vrbtn { background:#0d5aa6; color:#fff; border-color:#0d5aa6; }
+
+  /* ---------- touch joystick ---------- */
+  #joy { position:fixed; left:22px; bottom:70px; width:110px; height:110px; z-index:14;
+    border-radius:50%; background:rgba(255,255,255,.35); border:1px solid rgba(13,90,166,.5);
+    display:none; touch-action:none; }
+  #joyKnob { position:absolute; left:50%; top:50%; width:48px; height:48px; border-radius:50%;
+    background:rgba(13,90,166,.75); transform:translate(-50%,-50%); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<div id="card">
+  <div class="box">
+    <h1>GT10 Operator Training — Module 1</h1>
+    <p class="sub">Pre-Operation + Start-Up. You are guided one step at a time, and each
+      step is completed only when <b>you perform the action on the tugger</b> — walk to it,
+      touch it, press it, turn it.</p>
+    <ul>
+      <li><b>VR hands:</b> touch the pulsing part, pinch to press / grab / turn.</li>
+      <li><b>VR controllers:</b> point and pull the trigger on the pulsing part.</li>
+      <li><b>Desktop:</b> W A S D to walk, drag to look, <b>click</b> the pulsing part.</li>
+      <li><b>Viewpoints:</b> keys 1–3 or the “Go to:” bar below. In VR, B = next viewpoint, A = previous;
+          the right thumbstick starts off — click it to enable turning.</li>
+    </ul>
+    <div class="btnrow">
+      <button id="startBtn">Start training</button>
+      <button id="vrBtnCard" class="secondary" disabled>Enter VR</button>
+    </div>
+    <div id="vrNote"></div>
+    <div id="modelError" style="display:none; margin-top:8px; font-size:13px; color:#b03030;">The GT10 model (work-lab-tugger/lab-tugger.obj) could not be loaded. Check your connection and reload the page.</div>
+  </div>
+</div>
+
+<div id="hud">
+  <div class="kicker" id="hudKicker">MODULE 1 · STEP 1 OF 13</div>
+  <h2 id="hudTitle">…</h2>
+  <p id="hudText">Loading the GT10…</p>
+  <p class="fb" id="hudFb"></p>
+  <div class="bar"><i id="hudBar"></i></div>
+</div>
+
+<div id="goto">
+  <span>Go to:</span>
+  <button data-vp="0" class="active">1 · Beside the GT10</button>
+  <button data-vp="1">2 · Operator station</button>
+  <button data-vp="2">3 · Overview</button>
+  <button id="vrBtnBar" class="vrbtn" style="display:none">Enter VR</button>
+</div>
+
+<div id="joy"><div id="joyKnob"></div></div>
+
+<script type="importmap">
+{ "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+} }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+import { MTLLoader } from 'three/addons/loaders/MTLLoader.js';
+
+/* ================= renderer / scene (scaffold from gt10-vr.html) ================= */
+const app = document.getElementById('app');
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.xr.enabled = true;
+app.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xeef3f8);
+scene.fog = new THREE.Fog(0xeef3f8, 26, 62);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+
+scene.add(new THREE.HemisphereLight(0xdfeaf5, 0x8a97a3, 0.55));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+sun.position.set(7, 11, 5);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -11; sun.shadow.camera.right = 11;
+sun.shadow.camera.top = 11; sun.shadow.camera.bottom = -11;
+sun.shadow.camera.near = 2; sun.shadow.camera.far = 30;
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0xcfe4f7, 0.35);
+fill.position.set(-6, 5, -7);
+scene.add(fill);
+
+/* ================= material helpers / floor / props ================= */
+function std(color, roughness, metalness, extra) {
+  return new THREE.MeshStandardMaterial(Object.assign(
+    { color, roughness, metalness, envMapIntensity: 0.55 }, extra || {}));
+}
+const MAT = {
+  blackPlas : std(0x17191c, 0.55, 0.10),
+  darkMetal : std(0x24282c, 0.42, 0.45),
+  steel     : std(0x9aa2a8, 0.35, 0.85),
+  tire      : std(0x0b0b0c, 0.92, 0.00),
+  cardboard : std(0xb08954, 0.95, 0.00),
+  wood      : std(0xa97e4f, 0.90, 0.00),
+  rackBeam  : std(0xe8762c, 0.50, 0.20),
+  rackPost  : std(0x3a5a78, 0.50, 0.30),
+  cartFrame : std(0x4a5560, 0.45, 0.50),
+};
+function part(geo, mat, x, y, z, parent) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.castShadow = true; m.receiveShadow = true;
+  (parent || scene).add(m);
+  return m;
+}
+function floorTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#dde3e8'; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 5200; i++) {
+    const v = 205 + Math.random() * 45;
+    g.fillStyle = 'rgba(' + v + ',' + (v + 3) + ',' + (v + 6) + ',' + (0.16 + Math.random() * 0.2) + ')';
+    g.fillRect(Math.random() * 512, Math.random() * 512, 2.2, 2.2);
+  }
+  g.strokeStyle = 'rgba(105,118,128,0.55)'; g.lineWidth = 2;
+  g.strokeRect(1, 1, 510, 510);
+  g.strokeStyle = 'rgba(105,118,128,0.30)'; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(256, 0); g.lineTo(256, 512); g.moveTo(0, 256); g.lineTo(512, 256); g.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(14, 14);
+  t.anisotropy = 8;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(56, 56),
+  new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: 0.82, metalness: 0.0, envMapIntensity: 0.35 }));
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
+
+function makePallet() {
+  const p = new THREE.Group();
+  for (let i = 0; i < 5; i++) part(new THREE.BoxGeometry(1.1, 0.022, 0.13), MAT.wood, 0, 0.135, -0.48 + i * 0.24, p);
+  [-0.48, 0, 0.48].forEach(function (x) { part(new THREE.BoxGeometry(0.10, 0.095, 1.05), MAT.wood, x, 0.06, 0, p); });
+  return p;
+}
+function crate(w, h, d, x, y, z, parent, ry) {
+  const m = part(new THREE.BoxGeometry(w, h, d), MAT.cardboard, x, y, z, parent);
+  if (ry) m.rotation.y = ry;
+  return m;
+}
+const pallet1 = makePallet(); pallet1.position.set(2.6, 0, -2.1); pallet1.rotation.y = 0.4; scene.add(pallet1);
+crate(0.62, 0.5, 0.62, 2.55, 0.40, -2.05, scene, 0.4);
+crate(0.5, 0.38, 0.5, 2.65, 0.84, -2.15, scene, 0.15);
+for (let i = 0; i < 3; i++) {
+  const p = makePallet(); p.position.set(-3.1, i * 0.15, 2.3); p.rotation.y = 0.08 * i; scene.add(p);
+}
+const rack = new THREE.Group(); scene.add(rack);
+[-2.8, 2.8].forEach(function (z) {
+  [-4.6, -3.8].forEach(function (x) { part(new THREE.BoxGeometry(0.12, 3.2, 0.12), MAT.rackPost, x, 1.6, z, rack); });
+});
+[0.5, 1.6, 2.7].forEach(function (y) {
+  [-4.6, -3.8].forEach(function (x) { part(new THREE.BoxGeometry(0.09, 0.13, 5.7), MAT.rackBeam, x, y, 0, rack); });
+});
+const rackPallet1 = makePallet(); rackPallet1.position.set(-4.2, 0.565, -1.2); scene.add(rackPallet1);
+crate(0.7, 0.55, 0.7, -4.2, 0.99, -1.2, scene);
+
+/* ================= player rig & viewpoints ================= */
+const rig = new THREE.Group(); scene.add(rig);
+const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.05, 200);
+camera.position.set(0, 1.65, 0);
+camera.rotation.order = 'YXZ';
+rig.add(camera);
+const player = { yaw: 0, pitch: 0 };
+const EYE = 1.65;
+
+const VIEWPOINTS = [
+  { name: 'Beside the GT10',   pos: [2.6, 0, 0.9],     target: [0, 0.75, 0] },
+  { name: 'Operator station',  pos: [0.145, 0, 0.30], target: [0.145, 1.30, -0.326] },
+  { name: 'Overview',          pos: [5.2, 4.2, 6.0],   target: [0, 0.40, -0.6] },
+];
+let currentViewpoint = 0;
+const vpButtons = Array.prototype.slice.call(document.querySelectorAll('#goto button[data-vp]'));
+function goToViewpoint(i) {
+  currentViewpoint = i;
+  const v = VIEWPOINTS[i];
+  rig.position.set(v.pos[0], v.pos[1], v.pos[2]);
+  const dx = v.target[0] - v.pos[0], dz = v.target[2] - v.pos[2];
+  const dy = v.target[1] - (v.pos[1] + EYE);
+  player.yaw = Math.atan2(-dx, -dz);
+  player.pitch = Math.atan2(dy, Math.sqrt(dx * dx + dz * dz));
+  vpButtons.forEach(function (b, j) { b.classList.toggle('active', j === i); });
+}
+window.__gt10view = goToViewpoint;
+goToViewpoint(0);
+vpButtons.forEach(function (b) {
+  b.addEventListener('click', function () { goToViewpoint(Number(b.getAttribute('data-vp'))); });
+});
+
+/* ================= desktop controls ================= */
+const keys = {};
+window.addEventListener('keydown', function (e) {
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].indexOf(e.key) >= 0) e.preventDefault();
+  keys[e.code] = true;
+  if (e.code === 'Digit1') goToViewpoint(0);
+  if (e.code === 'Digit2') goToViewpoint(1);
+  if (e.code === 'Digit3') goToViewpoint(2);
+});
+window.addEventListener('keyup', function (e) { keys[e.code] = false; });
+window.addEventListener('blur', function () { for (const k in keys) keys[k] = false; });
+
+function desktopMove(dt) {
+  let mx = 0, mz = 0;
+  if (keys['KeyW'] || keys['ArrowUp']) mz += 1;
+  if (keys['KeyS'] || keys['ArrowDown']) mz -= 1;
+  if (keys['KeyA']) mx -= 1;
+  if (keys['KeyD']) mx += 1;
+  if (keys['ArrowLeft']) player.yaw += 1.9 * dt;
+  if (keys['ArrowRight']) player.yaw -= 1.9 * dt;
+  mx += joyVec.x; mz += joyVec.y;
+  const len = Math.sqrt(mx * mx + mz * mz);
+  if (len < 0.02) return;
+  if (len > 1) { mx /= len; mz /= len; }
+  const sp = (keys['ShiftLeft'] || keys['ShiftRight']) ? 4.2 : 2.3;
+  const sin = Math.sin(player.yaw), cos = Math.cos(player.yaw);
+  rig.position.x += ((-sin) * mz + cos * mx) * sp * dt;
+  rig.position.z += ((-cos) * mz + (-sin) * mx) * sp * dt;
+}
+
+/* ================= touch joystick + look ================= */
+const joyVec = { x: 0, y: 0 };
+const joyEl = document.getElementById('joy');
+const knobEl = document.getElementById('joyKnob');
+if ('ontouchstart' in window) joyEl.style.display = 'block';
+let joyId = null;
+joyEl.addEventListener('touchstart', function (e) {
+  const t = e.changedTouches[0]; joyId = t.identifier; e.preventDefault();
+}, { passive: false });
+window.addEventListener('touchmove', function (e) {
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    const t = e.changedTouches[i];
+    if (t.identifier === joyId) {
+      const r = joyEl.getBoundingClientRect();
+      let dx = t.clientX - (r.left + r.width / 2), dy = t.clientY - (r.top + r.height / 2);
+      const max = r.width / 2, len = Math.sqrt(dx * dx + dy * dy);
+      if (len > max) { dx = dx / len * max; dy = dy / len * max; }
+      knobEl.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px))';
+      joyVec.x = dx / max; joyVec.y = -dy / max;
+    } else if (lookTouch && t.identifier === lookTouch.id) {
+      player.yaw -= (t.clientX - lookTouch.x) * 0.005;
+      player.pitch -= (t.clientY - lookTouch.y) * 0.005;
+      player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch));
+      lookTouch = { id: t.identifier, x: t.clientX, y: t.clientY };
+    }
+  }
+}, { passive: true });
+window.addEventListener('touchend', function (e) {
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    const t = e.changedTouches[i];
+    if (t.identifier === joyId) {
+      joyId = null; joyVec.x = 0; joyVec.y = 0;
+      knobEl.style.transform = 'translate(-50%,-50%)';
+    }
+    if (lookTouch && t.identifier === lookTouch.id) lookTouch = null;
+  }
+});
+let lookTouch = null;
+renderer.domElement.addEventListener('touchstart', function (e) {
+  const t = e.changedTouches[0];
+  lookTouch = { id: t.identifier, x: t.clientX, y: t.clientY };
+}, { passive: true });
+
+/* ================= the Lab tugger (OBJ, Z-up) =================
+   Extracted from the Dec_16 Gravity Sketch export. Named groups are the
+   interactive targets: KeySwitch, EStop_Button, GreenButton, Panel_Face,
+   Sensor_Head, lidar groups, Console, Hitch… No procedural panel is added —
+   this model carries the real panel with the panel-face.png texture. */
+const tug = new THREE.Group();
+scene.add(tug);
+const PARTS = {};            // name -> mesh
+let tugRoot = null;          // loaded OBJ root (rotation.x = -PI/2 applied)
+let modelReady = false;
+
+const MODEL_BASE = 'work-lab-tugger/';
+new MTLLoader().setPath(MODEL_BASE).load('lab-tugger.mtl', function (mtl) {
+  mtl.preload();
+  new OBJLoader().setMaterials(mtl).setPath(MODEL_BASE).load('lab-tugger.obj', function (obj) {
+    obj.rotation.x = -Math.PI / 2;   // Z-up -> Y-up (as in work-lab-tugger/viewer.html)
+    obj.traverse(function (o) {
+      if (o.isMesh) {
+        o.castShadow = true; o.receiveShadow = true;
+        if (o.name) PARTS[o.name] = o;
+      }
+    });
+    tug.add(obj);
+    tugRoot = obj;
+    tug.updateMatrixWorld(true);
+    buildPanelGear();
+    buildSteps();
+    modelReady = true;
+    startStep(0);
+    window.__ready = true;
+  }, undefined, modelFail);
+}, undefined, modelFail);
+function modelFail(err) {
+  console.error('Lab tugger failed to load:', err);
+  window.__error = 'model load failed';
+  const note = document.getElementById('modelError');
+  if (note) note.style.display = 'block';
+  document.getElementById('card').style.display = 'flex';
+}
+
+/* ================= panel frame, GOI screen overlay, hotspots =================
+   Panel_Face is a single textured quad; its UVs map panel-face.png 0..1.
+   We rebuild its frame from the geometry so screen regions (soft keys,
+   keypad, status icons) become precise tap targets via (u, v). */
+const panel = { ok: false, c00: null, c10: null, c01: null, c11: null, normal: null, uMin: 0, uMax: 1, vMin: 0, vMax: 1 };
+function panelPos(u, v, lift) {
+  // bilinear point on the panel face, in tugRoot local space; lift = metres along the normal
+  const p = new THREE.Vector3();
+  const a = panel.c00.clone().lerp(panel.c10, u), b = panel.c01.clone().lerp(panel.c11, u);
+  p.copy(a.lerp(b, v));
+  if (lift) p.addScaledVector(panel.normal, lift);
+  return p;
+}
+let screenMesh = null;
+const screenCanvas = document.createElement('canvas');
+screenCanvas.width = 512; screenCanvas.height = 400;
+const screenTex = new THREE.CanvasTexture(screenCanvas);
+screenTex.colorSpace = THREE.SRGBColorSpace; screenTex.anisotropy = 8;
+
+const goi = { screen: 'off', estop: null, wifi: false, fleet: false, battery: 82 };
+function drawScreen() {
+  const g = screenCanvas.getContext('2d');
+  const W = 512, H = 400;
+  g.fillStyle = '#04070a'; g.fillRect(0, 0, W, H);
+  if (goi.screen === 'off') {
+    const gr = g.createLinearGradient(0, 0, W, H);
+    gr.addColorStop(0, 'rgba(80,110,140,0.10)'); gr.addColorStop(1, 'rgba(80,110,140,0.03)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  } else {
+    g.fillStyle = '#0a141d'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#123a56'; g.fillRect(0, 0, W, 52);
+    g.fillStyle = '#e8f2fa'; g.font = 'bold 24px Arial'; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.fillText('SEEGRID', 16, 27);
+    // battery icon, top right of the screen
+    g.strokeStyle = '#9fd0f2'; g.lineWidth = 3; g.strokeRect(W - 92, 13, 62, 26);
+    g.fillStyle = '#9fd0f2'; g.fillRect(W - 28, 20, 6, 12);
+    g.fillStyle = goi.battery >= 75 ? '#35c26e' : '#e0a52e';
+    g.fillRect(W - 89, 16, 56 * goi.battery / 100, 20);
+    g.fillStyle = '#e8f2fa'; g.font = 'bold 19px Arial'; g.textAlign = 'right';
+    g.fillText(goi.battery + '%', W - 104, 27);
+    g.textAlign = 'left';
+    if (goi.screen === 'boot') {
+      g.fillStyle = '#cfe6f7'; g.font = '26px Arial';
+      g.fillText('Initializing…', 26, 190);
+      g.strokeStyle = '#39617f'; g.strokeRect(26, 226, 300, 16);
+      g.fillStyle = '#1b9bd8'; g.fillRect(28, 228, 296 * (goi.bootP || 0), 12);
+    } else if (goi.screen === 'batteryWait') {
+      g.fillStyle = '#cfe6f7'; g.font = '26px Arial';
+      g.fillText('Battery Level', 26, 120);
+      g.font = '22px Arial'; g.fillText('Calculating…', 26, 170);
+    } else if (goi.screen === 'battery') {
+      g.fillStyle = '#cfe6f7'; g.font = '26px Arial';
+      g.fillText('Battery Level', 26, 110);
+      g.font = 'bold 64px Arial'; g.fillStyle = '#35c26e';
+      g.fillText(goi.battery + '%', 26, 185);
+      g.strokeStyle = '#39617f'; g.strokeRect(26, 232, 320, 22);
+      g.fillStyle = '#35c26e'; g.fillRect(28, 234, 316 * goi.battery / 100, 18);
+    } else if (goi.screen === 'aligning') {
+      g.fillStyle = '#cfe6f7'; g.font = '26px Arial';
+      g.fillText('Steering Aligning…', 26, 190);
+      g.font = '20px Arial'; g.fillStyle = '#8fb8d8';
+      g.fillText('Stand clear of the obstruction fields.', 26, 232);
+    } else if (goi.screen === 'aligned') {
+      g.fillStyle = '#35c26e'; g.font = 'bold 30px Arial';
+      g.fillText('✓ Steering Aligned', 26, 195);
+    } else { /* menu */
+      g.fillStyle = '#cfe6f7'; g.font = 'bold 24px Arial';
+      g.fillText('Main Menu', 26, 92);
+      g.font = '23px Arial';
+      g.fillText('1   Start Route', 40, 148);
+      g.fillText('2   Manual Mode', 40, 192);
+      g.fillText('3   Settings', 40, 236);
+      // right column: WiFi + Fleet Central status icons (step 13 targets)
+      g.font = 'bold 17px Arial'; g.textAlign = 'center';
+      g.fillStyle = goi.wifi ? '#35c26e' : '#5f7688';
+      g.beginPath(); g.arc(452, 128, 25, 0, 7); g.fill();
+      g.fillStyle = '#0a141d'; g.fillText('WiFi', 452, 129);
+      g.fillStyle = goi.fleet ? '#35c26e' : '#5f7688';
+      g.beginPath(); g.arc(452, 196, 25, 0, 7); g.fill();
+      g.fillStyle = '#0a141d'; g.fillText('FC', 452, 197);
+      g.textAlign = 'left';
+    }
+    if (goi.estop !== null && goi.screen !== 'off') {
+      // e-stop state icon, bottom-left of the screen
+      g.beginPath(); g.arc(46, H - 42, 24, 0, 7);
+      g.fillStyle = goi.estop ? '#c0272d' : '#5f7688'; g.fill();
+      g.fillStyle = '#fff'; g.font = 'bold 11px Arial'; g.textAlign = 'center';
+      g.fillText('E-STOP', 46, H - 41); g.textAlign = 'left';
+    }
+  }
+  screenTex.needsUpdate = true;
+}
+
+/* light stack prop (the Lab model has none; added so start-up feedback —
+   stack cycles green→yellow→red→blue, flashing yellow + solid green — is visible) */
+const stackLamps = {};   // colour -> material
+let stackMode = 'off';   // 'off' | 'cycle' | 'homed'
+let stackCycleT = 0;
+function buildLightStack(root) {
+  const grp = new THREE.Group();
+  grp.position.set(-0.24, 0.40, 0.94);           // OBJ local: on the console, left of the panel
+  root.add(grp);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.10, 10), MAT.darkMetal);
+  pole.position.y = 0.05; grp.add(pole);
+  const order = ['green', 'yellow', 'red', 'blue'];   // bottom -> top
+  const cols = { green: 0x1f9d4d, yellow: 0xf2b705, red: 0xc0272d, blue: 0x1b6fd8 };
+  order.forEach(function (name, i) {
+    const m = new THREE.MeshStandardMaterial({ color: cols[name], roughness: 0.35, metalness: 0.05,
+      emissive: cols[name], emissiveIntensity: 0.04 });
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.030, 16), m);
+    lamp.position.y = 0.115 + i * 0.032;
+    lamp.castShadow = true;
+    grp.add(lamp);
+    stackLamps[name] = m;
+  });
+}
+function setStack(map) {
+  for (const k in stackLamps) stackLamps[k].emissiveIntensity = map[k] ? 1.8 : 0.04;
+}
+
+/* pivots for the key switch / e-stop so they can actually turn and press */
+let keyPivot = null, estopPivot = null;
+function makePivot(mesh, root) {
+  const box = new THREE.Box3().setFromObject(mesh);
+  const c = box.getCenter(new THREE.Vector3());
+  const pivot = new THREE.Group();
+  pivot.position.copy(tugRoot.worldToLocal(c.clone()));
+  root.add(pivot);
+  pivot.attach(mesh);
+  pivot.userData.homePos = pivot.position.clone();
+  return pivot;
+}
+
+function buildPanelGear() {
+  const face = PARTS['Panel_Face'];
+  if (!face) { console.warn('Panel_Face group not found'); return; }
+  // --- rebuild the face frame from (uv -> local position) samples
+  const pos = face.geometry.getAttribute('position');
+  const uv = face.geometry.getAttribute('uv');
+  if (!uv) { console.warn('Panel_Face has no UVs'); return; }
+  let uMin = 1e9, uMax = -1e9, vMin = 1e9, vMax = -1e9;
+  for (let i = 0; i < uv.count; i++) {
+    uMin = Math.min(uMin, uv.getX(i)); uMax = Math.max(uMax, uv.getX(i));
+    vMin = Math.min(vMin, uv.getY(i)); vMax = Math.max(vMax, uv.getY(i));
+  }
+  function corner(uu, vv) {
+    let best = null, bd = 1e9;
+    for (let i = 0; i < uv.count; i++) {
+      const d = Math.abs(uv.getX(i) - uu) + Math.abs(uv.getY(i) - vv);
+      if (d < bd) { bd = d; best = new THREE.Vector3().fromBufferAttribute(pos, i); }
+    }
+    return best;
+  }
+  panel.c00 = corner(uMin, vMin); panel.c10 = corner(uMax, vMin);
+  panel.c01 = corner(uMin, vMax); panel.c11 = corner(uMax, vMax);
+  panel.uMin = uMin; panel.uMax = uMax; panel.vMin = vMin; panel.vMax = vMax;
+  const e1 = panel.c10.clone().sub(panel.c00), e2 = panel.c01.clone().sub(panel.c00);
+  panel.normal = new THREE.Vector3().crossVectors(e1, e2).normalize();
+  // the textured face looks toward the mast/hitch end of this model
+  // (OBJ local -Y, world +Z) and up — verified against renders of the model
+  if (panel.normal.dot(new THREE.Vector3(0, -1, 0.3)) < 0) panel.normal.negate();
+  panel.ok = true;
+
+  // --- GOI screen overlay, exactly over the dark screen area of panel-face.png
+  const SU0 = 0.175, SU1 = 0.665, SV0 = 0.455, SV1 = 0.865;   // u, v (v up) of the screen in the texture
+  const sc = panelPos((SU0 + SU1) / 2, (SV0 + SV1) / 2, 0.014);   // Panel_Face_1 sits ~11 mm proud of Panel_Face — stay in front of both
+  const sx = panelPos(SU1, (SV0 + SV1) / 2, 0).sub(panelPos(SU0, (SV0 + SV1) / 2, 0));
+  const sy = panelPos((SU0 + SU1) / 2, SV1, 0).sub(panelPos((SU0 + SU1) / 2, SV0, 0));
+  const w = sx.length(), h = sy.length();
+  const bx = sx.clone().normalize(), by = sy.clone().normalize();
+  const bz = new THREE.Vector3().crossVectors(bx, by).normalize();
+  if (bz.dot(panel.normal) < 0) { bx.negate(); bz.negate(); }
+  screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+    new THREE.MeshBasicMaterial({ map: screenTex }));
+  screenMesh.position.copy(sc);
+  screenMesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(bx, by, bz));
+  tugRoot.add(screenMesh);
+  drawScreen();
+
+  buildLightStack(tugRoot);
+  if (PARTS['KeySwitch']) keyPivot = makePivot(PARTS['KeySwitch'], tugRoot);
+  if (PARTS['EStop_Button']) estopPivot = makePivot(PARTS['EStop_Button'], tugRoot);
+
+  // horn button prop on the console top (the Lab model's panel has no separate horn mesh)
+  const horn = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.008, 20),
+    new THREE.MeshStandardMaterial({ color: 0x2a2e33, roughness: 0.4, metalness: 0.2 }));
+  horn.position.set(0.245, 0.475, 1.212);
+  horn.rotation.x = Math.PI / 2 - 0.62;   // roughly flush with the sloped console top
+  horn.name = 'HornButton';
+  tugRoot.add(horn);
+  PARTS['HornButton'] = horn;
+}
+
+/* panel tap targets, in texture (u, v-up) coordinates */
+function panelTarget(u, v, r) {
+  const local = panelPos(u, v, 0.016);
+  const world = tugRoot.localToWorld(local.clone());
+  return { kind: 'point', center: world, radius: r || 0.075, local: local };
+}
+
+/* ================= highlight visuals ================= */
+const hlBox = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1),
+  new THREE.MeshBasicMaterial({ color: 0x2f9df6, transparent: true, opacity: 0.30, depthWrite: false }));
+hlBox.visible = false; scene.add(hlBox);
+const hlEdges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)),
+  new THREE.LineBasicMaterial({ color: 0x0d5aa6, transparent: true, opacity: 0.9 }));
+hlEdges.visible = false; scene.add(hlEdges);
+const hlSphere = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14),
+  new THREE.MeshBasicMaterial({ color: 0x2f9df6, transparent: true, opacity: 0.30, depthWrite: false, wireframe: true }));
+hlSphere.visible = false; scene.add(hlSphere);
+const _hb = new THREE.Box3(), _hc = new THREE.Vector3(), _hs = new THREE.Vector3();
+function showHighlight(t, time) {
+  const pulse = 1 + Math.sin(time * 5) * 0.06;
+  if (t.kind === 'mesh') {
+    _hb.setFromObject(t.mesh);
+    _hb.getCenter(_hc); _hb.getSize(_hs);
+    hlBox.visible = hlEdges.visible = true; hlSphere.visible = false;
+    hlBox.position.copy(_hc); hlEdges.position.copy(_hc);
+    hlBox.scale.copy(_hs).multiplyScalar(1.10 * pulse);
+    hlEdges.scale.copy(_hs).multiplyScalar(1.10 * pulse);
+    hlBox.material.opacity = 0.20 + 0.12 * (0.5 + 0.5 * Math.sin(time * 5));
+  } else {
+    hlBox.visible = hlEdges.visible = false; hlSphere.visible = true;
+    hlSphere.position.copy(t.center);
+    const r = (t.radius + 0.035) * pulse;
+    if (t.kind === 'ring') hlSphere.scale.set(r, r * 0.22, r);   // flat ellipsoid hugging the floor ring
+    else hlSphere.scale.set(r, r, r);
+    hlSphere.material.opacity = 0.35 + 0.2 * (0.5 + 0.5 * Math.sin(time * 5));
+  }
+}
+function hideHighlight() { hlBox.visible = hlEdges.visible = hlSphere.visible = false; }
+
+/* floor rings (walk-around stations, station marker) */
+function makeRing(x, z, label, color) {
+  const grp = new THREE.Group();
+  grp.position.set(x, 0, z);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.30, 0.42, 40),
+    new THREE.MeshBasicMaterial({ color: color || 0x2f9df6, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.012;
+  grp.add(ring);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(0.42, 40),
+    new THREE.MeshBasicMaterial({ color: color || 0x2f9df6, transparent: true, opacity: 0.13, depthWrite: false }));
+  disc.rotation.x = -Math.PI / 2; disc.position.y = 0.011;
+  grp.add(disc);
+  const c = document.createElement('canvas'); c.width = 256; c.height = 80;
+  const g2 = c.getContext('2d');
+  g2.fillStyle = 'rgba(255,255,255,0.92)';
+  g2.beginPath(); g2.roundRect(4, 8, 248, 62, 14); g2.fill();
+  g2.fillStyle = '#0d5aa6'; g2.font = 'bold 34px Arial'; g2.textAlign = 'center'; g2.textBaseline = 'middle';
+  g2.fillText(label, 128, 40);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+  spr.scale.set(0.78, 0.24, 1); spr.position.y = 0.55;
+  grp.add(spr);
+  grp.visible = false;
+  scene.add(grp);
+  return { grp: grp, center: new THREE.Vector3(x, 0.35, z), radius: 0.5 };
+}
+
+/* ================= instruction card (3D, floats beside the trainee) ================= */
+const cardCanvas = document.createElement('canvas');
+cardCanvas.width = 1024; cardCanvas.height = 660;
+const cardTex = new THREE.CanvasTexture(cardCanvas);
+cardTex.colorSpace = THREE.SRGBColorSpace; cardTex.anisotropy = 8;
+const cardMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.425),
+  new THREE.MeshBasicMaterial({ map: cardTex, transparent: true, side: THREE.DoubleSide }));
+cardMesh.renderOrder = 5;
+scene.add(cardMesh);
+let cardShakeT = 0;
+function wrapText(g, text, x, y, maxW, lh, maxY) {
+  const words = text.split(' ');
+  let line = '', yy = y;
+  for (let i = 0; i < words.length; i++) {
+    const test = line ? line + ' ' + words[i] : words[i];
+    if (g.measureText(test).width > maxW && line) {
+      g.fillText(line, x, yy); line = words[i]; yy += lh;
+      if (yy > maxY) return yy;
+    } else line = test;
+  }
+  if (line) { g.fillText(line, x, yy); yy += lh; }
+  return yy;
+}
+function drawCard(o) {
+  const g = cardCanvas.getContext('2d');
+  const W = 1024, H = 660;
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = 'rgba(255,255,255,0.97)';
+  g.beginPath(); g.roundRect(6, 6, W - 12, H - 12, 30); g.fill();
+  g.strokeStyle = o.note ? '#e0a52e' : '#0d5aa6'; g.lineWidth = 6;
+  g.beginPath(); g.roundRect(6, 6, W - 12, H - 12, 30); g.stroke();
+  g.fillStyle = o.note ? '#b57f14' : '#0d5aa6';
+  g.beginPath(); g.roundRect(6, 6, W - 12, 92, 30); g.fill();
+  g.fillRect(6, 60, W - 12, 38);
+  g.fillStyle = '#fff'; g.font = 'bold 33px Arial'; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillText(o.kicker, 36, 52);
+  if (o.check) { g.font = 'bold 44px Arial'; g.textAlign = 'right'; g.fillText('✓', W - 36, 52); g.textAlign = 'left'; }
+  g.fillStyle = '#12395c'; g.font = 'bold 43px Arial';
+  let y = wrapText(g, o.title, 36, 148, W - 72, 50, 250);
+  g.font = '35px Arial'; g.fillStyle = '#33536e';
+  y = wrapText(g, o.text, 36, y + 16, W - 72, 47, 520);
+  if (o.feedback) {
+    g.fillStyle = '#177245'; g.font = 'bold 33px Arial';
+    wrapText(g, '✓ ' + o.feedback, 36, Math.max(y + 14, 470), W - 72, 44, 600);
+  }
+  g.fillStyle = '#7d97ab'; g.font = '29px Arial';
+  g.fillText(o.footer || '', 36, H - 38);
+  cardTex.needsUpdate = true;
+}
+
+/* ================= pointers: XR hands, XR controllers, mouse ================= */
+const raycaster = new THREE.Raycaster();
+const pointers = [];   // {kind:'hand'|'ctrl', idx, tip:Object3D|null, pinch:bool, select:bool}
+const ctrlObjs = [], handObjs = [];
+const tipGeo = new THREE.SphereGeometry(0.011, 12, 10);
+const tipMat = new THREE.MeshBasicMaterial({ color: 0x2f9df6 });
+for (let i = 0; i < 2; i++) {
+  const c = renderer.xr.getController(i);
+  const ray = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -1.4)]),
+    new THREE.LineBasicMaterial({ color: 0x2f9df6, transparent: true, opacity: 0.35 }));
+  c.add(ray);
+  const tip = new THREE.Mesh(tipGeo, tipMat); c.add(tip);
+  rig.add(c); ctrlObjs.push(c);
+  const P = { kind: 'ctrl', idx: i, obj: c, pinch: false, select: false };
+  pointers.push(P);
+  c.addEventListener('selectstart', function () { P.select = true; onActivate(P); });
+  c.addEventListener('selectend', function () { P.select = false; });
+  c.addEventListener('squeezestart', function () { onActivate(P); });
+}
+for (let i = 0; i < 2; i++) {
+  const h = renderer.xr.getHand(i);
+  const tip = new THREE.Mesh(tipGeo, tipMat); h.add(tip);
+  rig.add(h); handObjs.push(h);
+  const P = { kind: 'hand', idx: i, obj: h, pinch: false, select: false };
+  pointers.push(P);
+  h.addEventListener('pinchstart', function () { P.pinch = true; onActivate(P); });
+  h.addEventListener('pinchend', function () { P.pinch = false; });
+}
+const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
+function pointerTip(P, out) {
+  if (P.kind === 'hand') {
+    const j = P.obj.joints && P.obj.joints['index-finger-tip'];
+    if (j) return j.getWorldPosition(out);
+    return null;
+  }
+  return P.obj.getWorldPosition(out);
+}
+function pointerRay(P, origin, dir) {
+  if (P.kind === 'hand') {
+    const tip = pointerTip(P, _v3);
+    if (!tip) return false;
+    origin.copy(tip);
+    const j = P.obj.joints && P.obj.joints['index-finger-distal'];
+    if (j) { j.getWorldPosition(_v2); dir.copy(tip).sub(_v2).normalize(); }
+    else camera.getWorldDirection(dir);
+    return true;
+  }
+  P.obj.getWorldPosition(origin);
+  P.obj.getWorldDirection(dir); dir.negate();   // controller -Z is forward
+  return true;
+}
+function pointerHeld(P) { return P.kind === 'hand' ? P.pinch : P.select; }
+
+/* ================= tiny tween helper ================= */
+const tweens = [];
+function tween(dur, fn, done) { tweens.push({ t: 0, dur: dur, fn: fn, done: done }); }
+function stepTweens(dt) {
+  for (let i = tweens.length - 1; i >= 0; i--) {
+    const tw = tweens[i];
+    tw.t += dt;
+    const k = Math.min(tw.t / tw.dur, 1);
+    tw.fn(k);
+    if (k >= 1) { tweens.splice(i, 1); if (tw.done) tw.done(); }
+  }
+}
+
+/* horn sound (WebAudio, created on first user gesture) */
+let audioCtx = null;
+function beep(freq, dur, delay) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = audioCtx.currentTime + (delay || 0);
+    const o = audioCtx.createOscillator(), gn = audioCtx.createGain();
+    o.type = 'square'; o.frequency.value = freq;
+    gn.gain.setValueAtTime(0.0001, t0);
+    gn.gain.exponentialRampToValueAtTime(0.12, t0 + 0.02);
+    gn.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(gn); gn.connect(audioCtx.destination);
+    o.start(t0); o.stop(t0 + dur + 0.05);
+  } catch (e) { /* audio is a bonus, never a blocker */ }
+}
+function hornSound() { beep(349, 0.35, 0); beep(440, 0.35, 0); }
+
+/* ================= training state ================= */
+const S = {
+  idx: -1,            // current step index (0-based)
+  phase: 'action',    // 'noteBefore' | 'action' | 'noteAfter' | 'done'
+  step: null,
+  feedback: '',
+  busy: false,        // an animation/timer owns the current sub-action
+};
+const hud = {
+  el: document.getElementById('hud'),
+  kicker: document.getElementById('hudKicker'),
+  title: document.getElementById('hudTitle'),
+  text: document.getElementById('hudText'),
+  fb: document.getElementById('hudFb'),
+  bar: document.getElementById('hudBar'),
+};
+function meshTarget(name) {
+  const m = PARTS[name];
+  return { kind: 'mesh', mesh: m, name: name, done: false };
+}
+function pointTarget(local, radius) {
+  const world = tugRoot.localToWorld(local.clone());
+  return { kind: 'point', center: world, radius: radius || 0.09, done: false };
+}
+
+/* interaction targets are rebuilt per step; each target: {kind, mesh|center, radius, done, id} */
+let activeTargets = [];
+function currentTarget() {
+  for (let i = 0; i < activeTargets.length; i++) if (!activeTargets[i].done) return activeTargets[i];
+  return null;
+}
+
+function refreshCard(extra) {
+  const st = S.step;
+  if (!st) return;
+  const note = (S.phase === 'noteBefore') ? st.noteBefore : (S.phase === 'noteAfter' ? st.noteAfter : null);
+  const doneAll = S.phase === 'done';
+  const o = {
+    note: !!note,
+    kicker: doneAll ? 'MODULE 1 · COMPLETE' : (note ? 'NOTE — PLEASE READ' : ('MODULE 1 · STEP ' + (S.idx + 1) + ' OF 13')),
+    title: doneAll ? 'Module 1 complete' : (note ? st.title : st.title),
+    text: doneAll ? COMPLETION_TEXT : (note ? note : (st.cardText ? st.cardText() : st.text)),
+    feedback: S.feedback || '',
+    check: !!S.feedback && !note,
+    footer: doneAll ? 'Tap this card to run the module again.' :
+      (note ? 'Tap this card to continue.' : 'Do the action on the tugger to continue.'),
+  };
+  if (extra) Object.assign(o, extra);
+  drawCard(o);
+  hud.el.style.display = 'block';
+  hud.kicker.textContent = o.kicker;
+  hud.title.textContent = o.title;
+  hud.text.textContent = o.text;
+  hud.fb.textContent = o.feedback ? '✓ ' + o.feedback : '';
+  hud.fb.style.display = o.feedback ? 'block' : 'none';
+  hud.bar.style.width = ((S.idx + (S.phase === 'done' ? 1 : 0)) / 13 * 100) + '%';
+}
+const COMPLETION_TEXT = 'Pre-operation inspection done · start-up done · e-stops tested · ' +
+  'steering homed · stop fields tested · connected to Fleet Central. ' +
+  'Next in the full course: Module 2 — Safety Field Coverage and Navigation.';
+
+function startStep(i) {
+  S.idx = i; S.feedback = ''; S.busy = false;
+  S.step = STEPS[i];
+  activeTargets = [];
+  if (S.step.setup) S.step.setup();
+  S.phase = S.step.noteBefore ? 'noteBefore' : 'action';
+  refreshCard();
+}
+function completeStep() {
+  const st = S.step;
+  if (st.teardown) st.teardown();
+  if (st.noteAfter && S.phase !== 'noteAfter') {
+    S.phase = 'noteAfter';
+    refreshCard();
+    return;
+  }
+  if (S.idx >= STEPS.length - 1) {
+    S.phase = 'done';
+    activeTargets = [];
+    refreshCard();
+    return;
+  }
+  startStep(S.idx + 1);
+}
+function advanceSub(feedback) {
+  if (feedback) S.feedback = feedback;
+  const t = currentTarget();
+  if (!t) { completeStep(); return; }
+  refreshCard();
+}
+
+/* wrong-part feedback: shake the card, keep the instruction */
+function wrongPart() {
+  cardShakeT = 0.45;
+  beep(140, 0.12, 0);
+}
+
+/* ================= activation routing ================= */
+function targetHitByRay(t, origin, dir) {
+  raycaster.set(origin, dir);
+  raycaster.far = 6;
+  if (t.kind === 'mesh') {
+    return raycaster.intersectObject(t.mesh, false).length > 0;
+  }
+  if (t.kind === 'ring') {
+    return raycaster.intersectObject(t.ring.grp, true).length > 0;
+  }
+  // point target: ray passes within radius of the centre
+  _v1.copy(t.center).sub(origin);
+  const d = _v1.dot(dir);
+  if (d < 0) return false;
+  _v2.copy(origin).addScaledVector(dir, d);
+  return _v2.distanceTo(t.center) < t.radius + 0.05;
+}
+function targetHitByTip(t, tip) {
+  if (!tip) return false;
+  if (t.kind === 'mesh') {
+    _hb.setFromObject(t.mesh);
+    return _hb.distanceToPoint(tip) < 0.07;
+  }
+  return tip.distanceTo(t.center) < t.radius + 0.06;
+}
+function anyPartHitByRay(origin, dir) {
+  raycaster.set(origin, dir);
+  raycaster.far = 6;
+  const meshes = [];
+  for (const k in PARTS) meshes.push(PARTS[k]);
+  return raycaster.intersectObjects(meshes, false).length > 0;
+}
+function cardHitByRay(origin, dir) {
+  raycaster.set(origin, dir);
+  raycaster.far = 6;
+  return raycaster.intersectObject(cardMesh, false).length > 0;
+}
+function onActivate(P) {
+  if (!modelReady || S.idx < 0) return;
+  const origin = new THREE.Vector3(), dir = new THREE.Vector3();
+  const hasRay = pointerRay(P, origin, dir);
+  const tip = pointerTip(P, new THREE.Vector3());
+  // NOTE cards and the completion card are acknowledged by tapping the card itself
+  if (S.phase === 'noteBefore' || S.phase === 'noteAfter' || S.phase === 'done') {
+    const tipNearCard = tip && tip.distanceTo(cardMesh.position) < 0.34;
+    if ((hasRay && cardHitByRay(origin, dir)) || tipNearCard) {
+      if (S.phase === 'done') { restartModule(); return; }
+      if (S.phase === 'noteBefore') { S.phase = 'action'; refreshCard(); }
+      else completeStep();
+    }
+    return;
+  }
+  const st = S.step;
+  if (st && st.customActivate && st.customActivate(P, origin, dir, tip)) return;
+  const t = currentTarget();
+  if (t) {
+    const hit = (hasRay && targetHitByRay(t, origin, dir)) || targetHitByTip(t, tip);
+    if (hit) { if (st.onTarget) st.onTarget(t, P); return; }
+  }
+  // hit the tugger, but not the highlighted part -> gentle correction
+  if (hasRay && anyPartHitByRay(origin, dir)) wrongPart();
+}
+function restartModule() {
+  // reset vehicle state
+  goi.screen = 'off'; goi.estop = null; goi.wifi = false; goi.fleet = false; goi.bootP = 0;
+  drawScreen();
+  stackMode = 'off'; setStack({});
+  if (keyPivot) { keyPivot.quaternion.identity(); }
+  if (estopPivot) { estopPivot.quaternion.identity(); estopPivot.position.copy(estopPivot.userData.homePos); }
+  startStep(0);
+}
+
+/* mouse fallback: click = activation; drag on special objects is handled per-step */
+const mousePtr = { kind: 'mouse', idx: -1, obj: null, pinch: false, select: false };
+let mouseDown = null;
+renderer.domElement.addEventListener('pointerdown', function (e) {
+  if (e.pointerType === 'touch') return;
+  mouseDown = { x: e.clientX, y: e.clientY, t: performance.now() };
+  const st = S.step;
+  if (st && st.mouseDown) st.mouseDown(e);
+  dragging = { x: e.clientX, y: e.clientY };
+});
+window.addEventListener('pointermove', function (e) {
+  const st = S.step;
+  if (mouseDown && st && st.mouseMove && st.mouseMove(e)) { dragging = null; return; }
+  if (!dragging) return;
+  player.yaw -= (e.clientX - dragging.x) * 0.0042;
+  player.pitch -= (e.clientY - dragging.y) * 0.0042;
+  player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch));
+  dragging = { x: e.clientX, y: e.clientY };
+});
+window.addEventListener('pointerup', function (e) {
+  const st = S.step;
+  if (st && st.mouseUp) st.mouseUp(e);
+  if (mouseDown) {
+    const dx = e.clientX - mouseDown.x, dy = e.clientY - mouseDown.y;
+    if (Math.sqrt(dx * dx + dy * dy) < 6 && performance.now() - mouseDown.t < 500) {
+      mouseRay(e, mousePtr);
+      onActivate(mousePtr);
+    }
+  }
+  mouseDown = null;
+  dragging = null;
+});
+let dragging = null;
+const mouseNDC = new THREE.Vector2();
+function mouseRay(e, P) {
+  mouseNDC.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+  P._origin = P._origin || new THREE.Vector3();
+  P._dir = P._dir || new THREE.Vector3();
+  raycaster.setFromCamera(mouseNDC, camera);
+  P._origin.copy(raycaster.ray.origin);
+  P._dir.copy(raycaster.ray.direction);
+  return true;
+}
+/* pointerRay/pointerTip shims for the synthetic mouse pointer */
+const _origPointerRay = pointerRay, _origPointerTip = pointerTip;
+pointerRay = function (P, origin, dir) {
+  if (P.kind === 'mouse') { if (!P._dir) return false; origin.copy(P._origin); dir.copy(P._dir); return true; }
+  return _origPointerRay(P, origin, dir);
+};
+pointerTip = function (P, out) {
+  if (P.kind === 'mouse') return null;
+  return _origPointerTip(P, out);
+};
+
+/* ================= the 13 steps (Module 1 script) ================= */
+let STEPS = [];
+function finishTarget(t, fb) {
+  t.done = true;
+  if (fb) S.feedback = fb;
+  if (currentTarget()) refreshCard(); else completeStep();
+}
+function multiOnTarget(t) { finishTarget(t, t.fb); }
+
+function buildSteps() {
+  /* ---- Step 1: walk-around stations ---- */
+  const ringDefs = [
+    { x: 0, z: -1.85, label: 'FRONT', fb: 'Front checked — no damage found. (1 of 4)' },
+    { x: -1.85, z: 0.15, label: 'LEFT', fb: 'Left side checked — no damage found. (2 of 4)' },
+    { x: 0, z: 1.85, label: 'REAR · HITCH', fb: 'Rear (hitch end) checked — no damage found. (3 of 4)' },
+    { x: 1.85, z: 0.15, label: 'RIGHT', fb: 'No damage found. Any finding goes on the checklist and is reported to a supervisor immediately.' },
+  ];
+  const rings = ringDefs.map(function (d) { return makeRing(d.x, d.z, d.label, 0x2f9df6); });
+
+  /* ---- Step 12 props (built once, shown only during the step) ---- */
+  const testObj = new THREE.Group();
+  const tob = part(new THREE.BoxGeometry(0.2, 0.2, 0.2), MAT.cardboard, 0, 0.13, 0, testObj);
+  part(new THREE.BoxGeometry(0.26, 0.03, 0.26), MAT.darkMetal, 0, 0.015, 0, testObj);
+  testObj.position.set(0, 0, -2.3);
+  testObj.visible = false;
+  scene.add(testObj);
+  const ledMat = new THREE.MeshStandardMaterial({ color: 0x1f9d4d, emissive: 0x1f9d4d, emissiveIntensity: 0.4, roughness: 0.4 });
+  const led = new THREE.Mesh(new THREE.SphereGeometry(0.02, 14, 12), ledMat);
+  led.position.set(-0.118, 0.31, -0.94);
+  led.visible = false;
+  scene.add(led);
+
+  STEPS = [
+    /* 1 — Walk around and inspect for damage (Guide p. 32) */
+    {
+      title: 'Walk around the GT10 and inspect for damage',
+      text: 'Go to each marked station — front, left side, rear, right side — and tap the ring. ' +
+        'Look for signs of impact, especially to cameras or components. OSHA requires this inspection ' +
+        'before the GT10 is placed in service, and after each shift on around-the-clock operations.',
+      setup: function () {
+        activeTargets = rings.map(function (r, i) {
+          return { kind: 'ring', ring: r, center: r.center, radius: 0.5, fb: ringDefs[i].fb, done: false };
+        });
+        syncRings();
+      },
+      teardown: function () { rings.forEach(function (r) { r.grp.visible = false; }); },
+      onTarget: function (t) { t.ring.grp.visible = false; finishTarget(t, t.fb); syncRings(); },
+    },
+    /* 2 — Obstruction sensors */
+    {
+      title: 'Inspect the obstruction sensors',
+      text: 'Tap each highlighted sensor. Check the optics covers and the channel around the ' +
+        'recessed sensors for damage and/or debris. Clean if necessary.',
+      setup: function () {
+        const a = meshTarget('Front_Foot');  a.fb = 'Primary obstruction detection sensor (PODS) and bumper channel — checked.';
+        const b = meshTarget('Sensor_Head'); b.fb = 'Hood-mounted secondary obstruction sensor (SODS) — checked.';
+        const c = pointTarget(new THREE.Vector3(-0.09, -0.55, 0.60), 0.12);
+        c.fb = 'Reverse obstruction sensor (S7 Plus only) — checked.';
+        activeTargets = [a, b, c];
+      },
+      onTarget: multiOnTarget,
+    },
+    /* 3 — Camera lenses */
+    {
+      title: 'Inspect the camera lenses',
+      noteBefore: 'Cleaning the optics (Guide pp. 33–34): inspect each lens first — use a flashlight to ' +
+        'highlight debris. Light dust: blower brush. Heavier buildup: Seegrid VGU lens cleaner on a clean ' +
+        'microfiber cloth, wiped gently. Never rub, scrub, or apply high pressure — it damages the ' +
+        'anti-reflection coating and can shift the lens out of alignment.',
+      text: 'Tap each VGU camera pair on the sensor head: left front, left back, right front, right back, ' +
+        'and the pair on top facing up — 10 cameras in all. Clean if necessary.',
+      setup: function () {
+        const defs = [
+          { p: [-0.33, -0.78, 1.80], fb: 'Left-front camera pair — inspected.' },
+          { p: [-0.33, -0.38, 1.80], fb: 'Left-back camera pair — inspected.' },
+          { p: [0.15, -0.78, 1.80], fb: 'Right-front camera pair — inspected.' },
+          { p: [0.15, -0.38, 1.80], fb: 'Right-back camera pair — inspected.' },
+          { p: [-0.09, -0.58, 2.14], fb: 'All 10 VGU camera lenses inspected.' },
+        ];
+        activeTargets = defs.map(function (d) {
+          const t = pointTarget(new THREE.Vector3(d.p[0], d.p[1], d.p[2]), 0.11);
+          t.fb = d.fb;
+          return t;
+        });
+      },
+      onTarget: multiOnTarget,
+    },
+    /* 4 — Battery at least 75% */
+    {
+      title: 'Confirm the battery is charged to at least 75%',
+      noteAfter: 'Disconnecting from the charger: from a manual charger — press the charger power button ' +
+        'off, unplug the battery pigtail from the charger, and plug it into the GT10 pigtail. From an ' +
+        'Auto-Charge unit, never disconnect manually unless the light stack shows red (error) — contact ' +
+        'a supervisor. Never open the Control Box — high voltage.',
+      text: 'Tap the battery indicator at the top of the GOI panel to check the charge before placing ' +
+        'the GT10 in service.',
+      setup: function () { activeTargets = [panelTarget(0.60, 0.80, 0.085)]; },
+      onTarget: function (t) {
+        finishTarget(t, 'Battery at 82% — above the 75% minimum. Below 75% it may need recharging or ' +
+          'replacement before the end of the shift; keep an eye on the level to prevent over-discharge.');
+      },
+    },
+    /* 5 — Key switch ON */
+    {
+      title: 'Turn the power key switch to ON',
+      noteBefore: 'Automatic features and all obstruction and safety fields are disabled in manual mode.',
+      text: 'Pinch (or tap) the key switch on the panel and turn it to the right, into the ON position.',
+      setup: function () { activeTargets = [meshTarget('KeySwitch')]; },
+      onTarget: function (t) {
+        if (S.busy) return;
+        S.busy = true;
+        const n = panel.normal.clone();
+        const q0 = keyPivot.quaternion.clone();
+        const q1 = new THREE.Quaternion().setFromAxisAngle(n, -0.75);
+        tween(0.5, function (k) { keyPivot.quaternion.slerpQuaternions(q0, q1, k); }, function () {
+          stackMode = 'cycle'; stackCycleT = 0;
+        });
+      },
+      onCycleDone: function () {
+        S.busy = false;
+        finishTarget(activeTargets[0], 'Power ON. The light stack cycled green → yellow → red → blue.');
+      },
+    },
+    /* 6 — Wait for initialization */
+    {
+      title: 'Wait for the system to initialize',
+      text: 'Watch the GOI screen. Initialization is complete when the Manual Mode / Main Menu screen ' +
+        'is displayed — then tap the screen.',
+      setup: function () {
+        this.ready = false; this.bootT = 0;
+        goi.screen = 'boot'; goi.bootP = 0; drawScreen();
+        activeTargets = [panelTarget(0.42, 0.66, 0.115)];
+      },
+      update: function (dt) {
+        if (this.ready) return;
+        this.bootT += dt;
+        goi.bootP = Math.min(this.bootT / 2.6, 1);
+        drawScreen();
+        if (goi.bootP >= 1) {
+          this.ready = true;
+          goi.screen = 'menu'; drawScreen();
+          S.feedback = 'Main Menu displayed.';
+          refreshCard();
+        }
+      },
+      onTarget: function (t) {
+        if (!this.ready || S.busy) return;
+        finishTarget(t, 'Initialization complete — Main Menu displayed.');
+      },
+    },
+    /* 7 — Battery level on the GOI */
+    {
+      title: 'Check the battery level on the GOI',
+      text: 'On the panel, press the Option key under the Battery Level tab (the soft key row under the screen).',
+      setup: function () { activeTargets = [panelTarget(0.30, 0.42, 0.08)]; },
+      onTarget: function (t) {
+        if (S.busy) return;
+        S.busy = true;
+        goi.screen = 'batteryWait'; drawScreen();
+        const st = this;
+        tween(1.2, function () {}, function () {
+          goi.screen = 'battery'; drawScreen();
+          S.busy = false;
+          finishTarget(t, 'Battery level: 82%. If the level is not sufficient for the expected work, ' +
+            'change or charge the battery.');
+        });
+      },
+    },
+    /* 8 — Horn + steering */
+    {
+      title: 'Test the horn and the steering handle',
+      text: 'Press the horn button on the console. Then grab the console (steering handle) and move it ' +
+        'left and right to confirm free movement.',
+      setup: function () {
+        this.grab = null; this.mgrab = null; this.min = 0; this.max = 0;
+        const horn = meshTarget('HornButton');
+        horn.fb = 'Horn works.';
+        const steer = meshTarget('Console');
+        steer.id = 'steer';
+        activeTargets = [horn, steer];
+      },
+      customActivate: function (P, origin, dir, tip) {
+        const steer = activeTargets[1];
+        if (steer.done) return false;
+        const horn = activeTargets[0];
+        if (!horn.done && ((dir && targetHitByRay(horn, origin, dir)) || targetHitByTip(horn, tip))) return false;
+        const hit = (dir && targetHitByRay(steer, origin, dir)) || targetHitByTip(steer, tip);
+        if (hit) {
+          const tp = pointerTip(P, new THREE.Vector3());
+          if (tp) { this.grab = { P: P, x0: tp.x }; this.min = 0; this.max = 0; }
+          return true;
+        }
+        return false;
+      },
+      update: function () {
+        const steer = activeTargets[1];
+        if (this.grab && !steer.done) {
+          const P = this.grab.P;
+          if (!pointerHeld(P)) { this.grab = null; }
+          else {
+            const tp = pointerTip(P, _v1);
+            if (tp) {
+              const dx = tp.x - this.grab.x0;
+              this.min = Math.min(this.min, dx); this.max = Math.max(this.max, dx);
+              if (this.min < -0.05 && this.max > 0.05) {
+                this.grab = null;
+                finishTarget(steer, 'Steering moves freely, left and right.');
+              }
+            }
+          }
+        }
+      },
+      mouseDown: function (e) {
+        const steer = activeTargets[1];
+        if (steer.done) return;
+        mouseRay(e, mousePtr);
+        if (targetHitByRay(steer, mousePtr._origin, mousePtr._dir)) {
+          this.mgrab = { x0: e.clientX }; this.min = 0; this.max = 0;
+        }
+      },
+      mouseMove: function (e) {
+        if (!this.mgrab) return false;
+        const dx = e.clientX - this.mgrab.x0;
+        this.min = Math.min(this.min, dx); this.max = Math.max(this.max, dx);
+        if (this.min < -70 && this.max > 70) {
+          this.mgrab = null;
+          finishTarget(activeTargets[1], 'Steering moves freely, left and right.');
+        }
+        return true;
+      },
+      mouseUp: function () { this.mgrab = null; },
+      onTarget: function (t) {
+        if (t.id === 'steer') return;   // steering completes via grab/drag, not a tap
+        hornSound();
+        finishTarget(t, t.fb);
+      },
+    },
+    /* 9 — E-stop test */
+    {
+      title: 'Test the e-stop buttons',
+      setup: function () {
+        this.phase9 = 'press';
+        goi.estop = false; drawScreen();
+        activeTargets = [meshTarget('EStop_Button')];
+      },
+      cardText: function () {
+        return this.phase9 === 'press'
+          ? 'Press the red e-stop button on the panel in.'
+          : 'E-stop is ACTIVATED (GOI icon red) — the GT10 must not move. Now rotate the e-stop ' +
+            'clockwise and pull to clear it: pinch / tap it once more.';
+      },
+      onTarget: function (t) {
+        if (S.busy) return;
+        const st = this;
+        if (this.phase9 === 'press') {
+          S.busy = true;
+          const home = estopPivot.userData.homePos;
+          const pressed = home.clone().addScaledVector(panel.normal, -0.010);
+          tween(0.25, function (k) { estopPivot.position.lerpVectors(home, pressed, k); }, function () {
+            goi.estop = true; drawScreen();
+            st.phase9 = 'clear';
+            S.busy = false;
+            S.feedback = 'E-stop ACTIVATED. Try the controls — the GT10 does not move.';
+            refreshCard();
+          });
+        } else {
+          S.busy = true;
+          const home = estopPivot.userData.homePos;
+          const pressed = estopPivot.position.clone();
+          const q0 = estopPivot.quaternion.clone();
+          const q1 = new THREE.Quaternion().setFromAxisAngle(panel.normal, 0.6);
+          tween(0.4, function (k) {
+            estopPivot.quaternion.slerpQuaternions(q0, q1, k);
+            estopPivot.position.lerpVectors(pressed, home, k);
+          }, function () {
+            tween(0.3, function (k) { estopPivot.quaternion.slerpQuaternions(q1, q0, k); }, function () {
+              goi.estop = false; drawScreen();
+              S.busy = false;
+              finishTarget(t, 'E-stop cleared (GOI icon gray). The GT10 operates normally again.');
+            });
+          });
+        }
+      },
+    },
+    /* 10 — Station marker alignment */
+    {
+      title: 'Align with the station marker',
+      text: 'Step onto the green station marker beside the GT10 and tap it. The marker aligns with the ' +
+        'battery wall and the edge of the frame on the right side — the GT10 must be within ±3 inches ' +
+        'of the marker when beginning a route.',
+      setup: function () {
+        this.marker = makeRing(1.5, 0.62, 'STATION', 0x35c26e);
+        activeTargets = [{ kind: 'ring', ring: this.marker, center: this.marker.center, radius: 0.5, done: false }];
+        syncRings();
+      },
+      teardown: function () { if (this.marker) this.marker.grp.visible = false; },
+      customActivate: function (P, origin, dir, tip) {
+        const t = activeTargets[0];
+        const hit = (dir && targetHitByRay(t, origin, dir)) || targetHitByTip(t, tip);
+        if (!hit) return false;
+        camera.getWorldPosition(_v1);
+        const d = Math.hypot(_v1.x - t.center.x, _v1.z - t.center.z);
+        if (d < 0.7) {
+          finishTarget(t, 'Aligned with the station marker.');
+        } else {
+          S.feedback = 'Step onto the marker first, then tap it.';
+          refreshCard();
+        }
+        return true;
+      },
+      onTarget: function () {},
+    },
+    /* 11 — Option 1 + green Start (steering homing) */
+    {
+      title: 'Select option 1, then press the green Start button',
+      setup: function () {
+        this.phase11 = 'option';
+        activeTargets = [panelTarget(0.178, 0.31, 0.07)];
+      },
+      cardText: function () {
+        return this.phase11 === 'option'
+          ? 'On the GOI keypad, tap “1” to select option 1 (Start Route).'
+          : 'The green Start button is lit. Press it to home the steering.';
+      },
+      onTarget: function (t) {
+        if (S.busy) return;
+        const st = this;
+        if (this.phase11 === 'option') {
+          t.done = true;
+          ['GreenButton', 'green_btn'].forEach(function (n) {
+            const m = PARTS[n];
+            if (m && m.material && m.material.emissive) {
+              m.material.emissive.setHex(0x1f9d4d);
+              m.material.emissiveIntensity = 1.4;
+            }
+          });
+          this.phase11 = 'green';
+          activeTargets = [meshTarget('GreenButton')];
+          S.feedback = 'Option 1 selected. Step away from the GT10 and stand clear of the obstruction ' +
+            'fields — the steering alignment will not complete if the stop fields are violated.';
+          refreshCard();
+        } else {
+          S.busy = true;
+          goi.screen = 'aligning'; drawScreen();
+          stackMode = 'homed';
+          tween(1.8, function () {}, function () {
+            goi.screen = 'aligned'; drawScreen();
+            beep(660, 0.15, 0); beep(880, 0.25, 0.18);
+            tween(1.4, function () {}, function () {
+              goi.screen = 'menu'; drawScreen();
+              S.busy = false;
+              finishTarget(t, 'Steering aligned. The GOI shows “Steering Aligned”, then the Main Menu. ' +
+                'Light stack: flashing yellow and solid green.');
+            });
+          });
+        }
+      },
+    },
+    /* 12 — Stop-field test */
+    {
+      title: 'Test the primary obstruction sensor stop fields',
+      text: 'A 7–8 in (200 mm) tall test object stands in front of the GT10. Grab it (pinch / trigger / ' +
+        'mouse-drag — or click it to nudge it closer) and move it slowly toward the GT10. Watch the ' +
+        'sensor indicator LED change color as the object enters the stop fields.',
+      setup: function () {
+        this.grab = null; this.mdrag = false; this.band = ''; this.doneFlag = false;
+        testObj.visible = true; led.visible = true;
+        testObj.position.set(0, 0, -2.3);
+        activeTargets = [];
+      },
+      teardown: function () { testObj.visible = false; led.visible = false; },
+      fieldOf: function () {
+        const d = Math.abs(testObj.position.z + 0.90);   // front face of the GT10 is at world z = -0.90
+        return d > 0.9 ? 'clear' : (d > 0.45 ? 'warning' : 'stop');
+      },
+      update: function () {
+        const band = this.fieldOf();
+        ledMat.emissiveIntensity = 1.6;
+        if (band === 'clear') { ledMat.color.setHex(0x1f9d4d); ledMat.emissive.setHex(0x1f9d4d); }
+        if (band === 'warning') { ledMat.color.setHex(0xf2b705); ledMat.emissive.setHex(0xf2b705); }
+        if (band === 'stop') { ledMat.color.setHex(0xc0272d); ledMat.emissive.setHex(0xc0272d); }
+        if (band !== this.band) {
+          this.band = band;
+          if (band === 'stop' && !this.doneFlag) {
+            this.doneFlag = true;
+            const st = this;
+            tween(0.9, function () {}, function () {
+              S.feedback = 'The object entered the stop field — the PODS indicator turned red and the GT10 would stop.';
+              completeStep();
+            });
+          }
+        }
+        if (this.grab) {
+          const P = this.grab;
+          if (!pointerHeld(P)) this.grab = null;
+          else {
+            const tp = pointerTip(P, _v1);
+            if (tp) {
+              testObj.position.x = THREE.MathUtils.clamp(tp.x, -0.7, 0.7);
+              testObj.position.z = THREE.MathUtils.clamp(tp.z, -2.6, -1.02);
+            }
+          }
+        }
+      },
+      customActivate: function (P, origin, dir, tip) {
+        raycaster.set(origin, dir); raycaster.far = 6;
+        const hitRay = raycaster.intersectObject(testObj, true).length > 0;
+        const hitTip = tip && tip.distanceTo(testObj.position.clone().setY(0.15)) < 0.3;
+        if (hitRay || hitTip) {
+          if (P.kind === 'mouse') {
+            testObj.position.z = Math.min(-1.02, testObj.position.z + 0.25);   // click = nudge closer
+          } else {
+            this.grab = P;
+          }
+          return true;
+        }
+        return false;
+      },
+      mouseDown: function (e) {
+        mouseRay(e, mousePtr);
+        raycaster.set(mousePtr._origin, mousePtr._dir); raycaster.far = 6;
+        if (raycaster.intersectObject(testObj, true).length > 0) this.mdrag = true;
+      },
+      mouseMove: function (e) {
+        if (!this.mdrag) return false;
+        mouseRay(e, mousePtr);
+        raycaster.set(mousePtr._origin, mousePtr._dir); raycaster.far = 30;
+        const t = (0.1 - raycaster.ray.origin.y) / raycaster.ray.direction.y;
+        if (t > 0) {
+          const p = raycaster.ray.origin.clone().addScaledVector(raycaster.ray.direction, t);
+          testObj.position.x = THREE.MathUtils.clamp(p.x, -0.7, 0.7);
+          testObj.position.z = THREE.MathUtils.clamp(p.z, -2.6, -1.02);
+        }
+        return true;
+      },
+      mouseUp: function () { this.mdrag = false; },
+      onTarget: function () {},
+    },
+    /* 13 — WiFi + Fleet Central */
+    {
+      title: 'Check WiFi and Fleet Central connection',
+      text: 'Tap the two status icons in the right column of the GOI screen: WiFi and Fleet Central.',
+      setup: function () {
+        goi.screen = 'menu'; drawScreen();
+        const w = panelTarget(0.608, 0.734, 0.06); w.fb = 'WiFi connected.';
+        const f = panelTarget(0.608, 0.664, 0.06); f.fb = 'Fleet Central connected — module complete.';
+        activeTargets = [w, f];
+      },
+      onTarget: function (t) {
+        if (t === activeTargets[0]) goi.wifi = true; else goi.fleet = true;
+        drawScreen();
+        finishTarget(t, t.fb);
+      },
+    },
+  ];
+}
+function syncRings() {
+  const cur = currentTarget();
+  activeTargets.forEach(function (t) {
+    if (t.kind === 'ring') t.ring.grp.visible = (t === cur);
+  });
+}
+
+/* debug / screenshot hooks */
+window.__training = {
+  step: function () { return S.idx; },
+  phase: function () { return S.phase; },
+  targetInfo: function () {
+    const t = currentTarget();
+    if (!t) return null;
+    const c = t.kind === 'mesh'
+      ? new THREE.Box3().setFromObject(t.mesh).getCenter(new THREE.Vector3())
+      : t.center.clone();
+    const p = c.clone().project(camera);
+    return { kind: t.kind, name: t.name || null, center: [c.x, c.y, c.z], ndc: [p.x, p.y] };
+  },
+  clickAt: function (nx, ny) {   // same activation path as a desktop mouse click
+    raycaster.setFromCamera(new THREE.Vector2(nx, ny), camera);
+    mousePtr._origin = raycaster.ray.origin.clone();
+    mousePtr._dir = raycaster.ray.direction.clone();
+    onActivate(mousePtr);
+  },
+  rayTest: function (nx, ny) {
+    const out = {};
+    try {
+      raycaster.setFromCamera(new THREE.Vector2(nx, ny), camera);
+      const t = currentTarget();
+      out.targetKind = t ? t.kind : null;
+      out.hitFn = t ? targetHitByRay(t, raycaster.ray.origin, raycaster.ray.direction) : null;
+      if (t && t.kind === 'ring') {
+        raycaster.set(raycaster.ray.origin, raycaster.ray.direction); raycaster.far = 6;
+        const hits = raycaster.intersectObject(t.ring.grp, true);
+        out.ringHits = hits.map(function (h) { return h.object.type + '@' + h.distance.toFixed(2); });
+        out.grpVisible = t.ring.grp.visible;
+        out.grpParent = t.ring.grp.parent ? t.ring.grp.parent.type : null;
+      }
+    } catch (e) { out.error = e.message; }
+    return out;
+  },
+  jump: function (n) {
+    goi.screen = 'off'; goi.estop = null; goi.wifi = false; goi.fleet = false; goi.bootP = 0;
+    stackMode = 'off'; setStack({});
+    if (keyPivot) keyPivot.quaternion.identity();
+    if (estopPivot) { estopPivot.quaternion.identity(); estopPivot.position.copy(estopPivot.userData.homePos); }
+    if (n >= 5 && keyPivot) keyPivot.quaternion.setFromAxisAngle(panel.normal, -0.75);
+    if (n >= 6) { goi.screen = 'menu'; }
+    if (n >= 9) { goi.estop = false; }
+    if (n >= 11) { stackMode = 'homed'; goi.screen = 'menu'; }
+    drawScreen();
+    startStep(n);
+  },
+};
+
+/* ================= WebXR (scaffold from gt10-vr.html) ================= */
+const vrFacePrev = {};
+let vrRightStickOn = false;       // right thumbstick starts DISABLED (Rodrigo's rule)
+let vrStickClickPrev = false;
+function vrButtonIsDown(b) {
+  return !!(b && (b.pressed || (typeof b.value === 'number' && b.value > 0.55)));
+}
+function vrFaceDown(gp, which) {
+  const btns = gp.buttons || [];
+  const idx = btns.length === 5 ? (which === 'b' ? 4 : 3) : (which === 'b' ? 5 : 4);
+  return vrButtonIsDown(btns[idx]);
+}
+function vrStickClickDown(gp) {
+  const btns = gp.buttons || [];
+  return vrButtonIsDown(btns[btns.length === 5 ? 2 : 3]);
+}
+const vrDir = new THREE.Vector3(), vrRight = new THREE.Vector3(), VR_UP = new THREE.Vector3(0, 1, 0);
+function updateVR(dt) {
+  const session = renderer.xr.getSession();
+  if (!session) return;
+  let moveX = 0, moveY = 0, turnX = 0, rightY = 0, leftActive = false;
+  let btnNext = false, btnPrev = false;
+  for (let i = 0; i < session.inputSources.length; i++) {
+    const src = session.inputSources[i];
+    if (!src.gamepad) continue;
+    const gp = src.gamepad, ax = gp.axes || [];
+    const sx = ax.length >= 4 ? ax[2] : (ax.length >= 2 ? ax[0] : 0);
+    const sy = ax.length >= 4 ? ax[3] : (ax.length >= 2 ? ax[1] : 0);
+    const hand = src.handedness || 'none';
+    const fA = vrFaceDown(gp, 'a'), fB = vrFaceDown(gp, 'b');
+    if (fB && !vrFacePrev[hand + 'B']) btnNext = true;
+    if (fA && !vrFacePrev[hand + 'A']) btnPrev = true;
+    vrFacePrev[hand + 'B'] = fB; vrFacePrev[hand + 'A'] = fA;
+    if (hand === 'right') {
+      const click = vrStickClickDown(gp);
+      if (click && !vrStickClickPrev) vrRightStickOn = !vrRightStickOn;
+      vrStickClickPrev = click;
+      if (vrRightStickOn) { turnX = sx; rightY = sy; }
+    } else if (hand === 'left') {
+      if (Math.abs(sx) > 0.12 || Math.abs(sy) > 0.12) { moveX = sx; moveY = sy; leftActive = true; }
+    }
+  }
+  if (!leftActive && !moveX && !moveY) moveY = rightY;
+  if (btnNext) goToViewpoint((currentViewpoint + 1) % VIEWPOINTS.length);
+  else if (btnPrev) goToViewpoint((currentViewpoint + VIEWPOINTS.length - 1) % VIEWPOINTS.length);
+  if (Math.abs(turnX) > 0.12) {
+    const c = Math.sign(turnX) * Math.pow(Math.abs(turnX), 1.5);
+    player.yaw -= c * 1.9 * dt;
+  }
+  if (Math.abs(moveX) > 0.12 || Math.abs(moveY) > 0.12) {
+    camera.getWorldDirection(vrDir);
+    vrDir.y = 0;
+    if (vrDir.lengthSq() > 0.001) {
+      vrDir.normalize();
+      vrRight.crossVectors(vrDir, VR_UP);
+      const sp = 2.4 * dt;
+      rig.position.x += (vrDir.x * -moveY + vrRight.x * moveX) * sp;
+      rig.position.z += (vrDir.z * -moveY + vrRight.z * moveX) * sp;
+    }
+  }
+}
+
+const vrNote = document.getElementById('vrNote');
+const vrBtnCard = document.getElementById('vrBtnCard');
+const vrBtnBar = document.getElementById('vrBtnBar');
+function hideCard() { document.getElementById('card').style.display = 'none'; }
+document.getElementById('startBtn').addEventListener('click', hideCard);
+async function enterVR() {
+  try {
+    const session = await navigator.xr.requestSession('immersive-vr',
+      { optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'] });
+    await renderer.xr.setSession(session);
+    hideCard();
+  } catch (err) {
+    vrNote.textContent = 'Could not start VR: ' + err.message;
+  }
+}
+vrBtnCard.addEventListener('click', enterVR);
+vrBtnBar.addEventListener('click', enterVR);
+if (navigator.xr && navigator.xr.isSessionSupported) {
+  navigator.xr.isSessionSupported('immersive-vr').then(function (ok) {
+    if (ok) {
+      vrBtnCard.disabled = false;
+      vrBtnBar.style.display = '';
+      vrNote.textContent = 'VR headset supported — “Enter VR” is ready.';
+    } else {
+      vrNote.textContent = 'No VR headset detected in this browser — desktop and touch controls work.';
+    }
+  }).catch(function () {
+    vrNote.textContent = 'WebXR check failed — desktop and touch controls work.';
+  });
+} else {
+  vrNote.textContent = 'WebXR is not available in this browser — desktop and touch controls work.';
+}
+
+/* ================= instruction card follow ================= */
+const _cardTarget = new THREE.Vector3(), _camPos = new THREE.Vector3(), _camDir = new THREE.Vector3();
+function updateCard(dt, t) {
+  camera.getWorldPosition(_camPos);
+  camera.getWorldDirection(_camDir);
+  _camDir.y = 0;
+  if (_camDir.lengthSq() < 0.001) _camDir.set(0, 0, -1);
+  _camDir.normalize();
+  const rx = -_camDir.z, rz = _camDir.x;   // right vector (yaw only)
+  _cardTarget.copy(_camPos)
+    .addScaledVector(_camDir, 1.12)
+    .addScaledVector(new THREE.Vector3(rx, 0, rz), -0.46);
+  _cardTarget.y = _camPos.y - 0.12;
+  if (cardShakeT > 0) {
+    cardShakeT -= dt;
+    _cardTarget.x += Math.sin(t * 55) * 0.012 * Math.max(cardShakeT, 0);
+  }
+  cardMesh.position.lerp(_cardTarget, 1 - Math.pow(0.0001, dt));
+  cardMesh.lookAt(_camPos.x, cardMesh.position.y, _camPos.z);
+}
+
+/* ================= main loop ================= */
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(function () {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+  if (renderer.xr.isPresenting) {
+    updateVR(dt);
+  } else {
+    desktopMove(dt);
+    camera.rotation.x = player.pitch;
+  }
+  rig.rotation.y = player.yaw;
+
+  stepTweens(dt);
+  if (S.step && S.phase === 'action' && S.step.update) S.step.update(dt);
+
+  /* light stack behaviours */
+  if (stackMode === 'cycle') {
+    stackCycleT += dt;
+    const phase = Math.floor(stackCycleT / 0.45);
+    const names = ['green', 'yellow', 'red', 'blue'];
+    if (phase < 4) {
+      const m = {}; m[names[phase]] = true; setStack(m);
+    } else {
+      stackMode = 'off'; setStack({});
+      if (S.step && S.step.onCycleDone) S.step.onCycleDone();
+    }
+  } else if (stackMode === 'homed') {
+    stackLamps.green.emissiveIntensity = 1.8;
+    stackLamps.yellow.emissiveIntensity = (Math.sin(t * 6) > 0) ? 1.8 : 0.05;
+    stackLamps.red.emissiveIntensity = 0.04;
+    stackLamps.blue.emissiveIntensity = 0.04;
+  }
+
+  /* highlight the current target */
+  const ct = (S.phase === 'action') ? currentTarget() : null;
+  if (ct && modelReady) showHighlight(ct, t); else hideHighlight();
+
+  updateCard(dt, t);
+  renderer.render(scene, camera);
+});
+window.addEventListener('resize', function () {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+/* screenshot / test hook: ?step=N jumps straight to a step once the model is in */
+(function () {
+  const q = new URLSearchParams(location.search).get('step');
+  if (q === null) return;
+  const iv = setInterval(function () {
+    if (modelReady) {
+      clearInterval(iv);
+      window.__training.jump(Math.max(0, Math.min(12, parseInt(q, 10) || 0)));
+    }
+  }, 200);
+})();
+</script>
+</body>
+</html>
