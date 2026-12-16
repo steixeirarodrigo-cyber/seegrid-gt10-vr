@@ -1287,8 +1287,10 @@ const vrHandDelta = new THREE.Vector3();
 // ganho pela metade — no giro e na puxada"); the twist turns at
 // 0.5 rad per radian of palm-heading twist, direction inverted
 // (hands30, integrated as a subtraction in the pass below)
-const VR_FIST_PULL_GAIN = 5;
-const VR_FIST_TWIST_GAIN = 0.5;
+// GT10 training retune (Rodrigo, Dec 16, 2026): both fist gains at
+// 20% of the Lab values above — pull 5 → 1, twist 0.5 → 0.1
+const VR_FIST_PULL_GAIN = 1;
+const VR_FIST_TWIST_GAIN = 0.1;
 (function buildVRRealHands() {
   for (let i = 0; i < 2; i++) {
     let space = null;
