@@ -698,32 +698,100 @@ for (let i = 0; i < 2; i++) {
   c.addEventListener('selectend', function () { P.select = false; });
   c.addEventListener('squeezestart', function () { onActivate(P); });
 }
-for (let i = 0; i < 2; i++) {
-  const h = renderer.xr.getHand(i);
-  const tip = new THREE.Mesh(tipGeo, tipMat); h.add(tip);
-  rig.add(h); handObjs.push(h);
-  const P = { kind: 'hand', idx: i, obj: h, pinch: false, select: false };
+/* ---- hands: raw joint-pose pinch detection (Academy-proven pattern) ----
+   The first build used renderer.xr.getHand(i) objects with a tip mesh
+   parented to the XRHand and pinchstart/pinchend listeners; on Rodrigo's
+   Quest the VR froze and went black the moment hand tracking activated.
+   So: NO getHand objects, NO children on XR objects, NO pinch events.
+   Instead, updateHands(frame) — called every frame from the animation
+   loop — walks session.inputSources, reads index/thumb joint poses with
+   frame.getJointPose() against the reference space, converts them into
+   world space through the rig transform (the same composition three.js
+   applies to the camera and to the old joint objects), and runs our own
+   pinch detector with hysteresis. A pinch START edge fires onActivate()
+   for that hand, exactly like a controller select. Everything is wrapped
+   in try/catch: a bad hand frame can never kill the render loop. */
+const handPtrs = { left: null, right: null };
+['left', 'right'].forEach(function (side, i) {
+  const tipMesh = new THREE.Mesh(tipGeo, tipMat);
+  tipMesh.visible = false;
+  scene.add(tipMesh);
+  const P = { kind: 'hand', idx: i, side: side, obj: null, pinch: false, select: false,
+              _tip: new THREE.Vector3(), _dir: new THREE.Vector3(),
+              _hasTip: false, _hasRay: false, _tipMesh: tipMesh };
   pointers.push(P);
-  h.addEventListener('pinchstart', function () { P.pinch = true; onActivate(P); });
-  h.addEventListener('pinchend', function () { P.pinch = false; });
+  handPtrs[side] = P;
+});
+const _hjTip = new THREE.Vector3(), _hjThumb = new THREE.Vector3(), _hjDistal = new THREE.Vector3();
+function handJointWorld(frame, refSpace, hand, name, out) {
+  const js = hand.get(name);
+  if (!js) return false;
+  const pose = frame.getJointPose(js, refSpace);
+  if (!pose || !pose.transform) return false;
+  const p = pose.transform.position;
+  out.set(p.x, p.y, p.z).applyMatrix4(rig.matrixWorld);
+  return true;
+}
+function updateHands(frame) {
+  try {
+    if (!frame) return;
+    const session = renderer.xr.getSession();
+    if (!session || !session.inputSources) return;
+    const refSpace = renderer.xr.getReferenceSpace();
+    if (!refSpace) return;
+    rig.updateMatrixWorld();
+    const seen = { left: false, right: false };
+    for (let i = 0; i < session.inputSources.length; i++) {
+      const src = session.inputSources[i];
+      if (!src || !src.hand) continue;
+      const side = src.handedness;
+      if (side !== 'left' && side !== 'right') continue;
+      seen[side] = true;
+      const P = handPtrs[side];
+      if (!handJointWorld(frame, refSpace, src.hand, 'index-finger-tip', _hjTip)) {
+        P._hasTip = false; P._hasRay = false; P._tipMesh.visible = false;
+        continue;
+      }
+      P._tip.copy(_hjTip); P._hasTip = true;
+      P._tipMesh.position.copy(_hjTip); P._tipMesh.visible = true;
+      if (handJointWorld(frame, refSpace, src.hand, 'index-finger-distal', _hjDistal)) {
+        P._dir.copy(_hjTip).sub(_hjDistal);
+        if (P._dir.lengthSq() > 1e-8) { P._dir.normalize(); P._hasRay = true; }
+        else P._hasRay = false;
+      } else P._hasRay = false;
+      if (handJointWorld(frame, refSpace, src.hand, 'thumb-tip', _hjThumb)) {
+        const d = _hjTip.distanceTo(_hjThumb);
+        if (!P.pinch && d < 0.022) {
+          P.pinch = true;
+          onActivate(P);          // pinch START edge = this hand's activation
+        } else if (P.pinch && d > 0.038) {
+          P.pinch = false;
+        }
+      }
+    }
+    // a hand that vanished mid-pinch must not stay "held" forever
+    for (const side in handPtrs) {
+      if (!seen[side]) {
+        const P = handPtrs[side];
+        P.pinch = false; P._hasTip = false; P._hasRay = false; P._tipMesh.visible = false;
+      }
+    }
+  } catch (e) { /* hand tracking is best-effort: never break the frame */ }
 }
 const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
 function pointerTip(P, out) {
   if (P.kind === 'hand') {
-    const j = P.obj.joints && P.obj.joints['index-finger-tip'];
-    if (j) return j.getWorldPosition(out);
+    // fingertip world position, refreshed every frame by updateHands()
+    if (P._hasTip) return out.copy(P._tip);
     return null;
   }
   return P.obj.getWorldPosition(out);
 }
 function pointerRay(P, origin, dir) {
   if (P.kind === 'hand') {
-    const tip = pointerTip(P, _v3);
-    if (!tip) return false;
-    origin.copy(tip);
-    const j = P.obj.joints && P.obj.joints['index-finger-distal'];
-    if (j) { j.getWorldPosition(_v2); dir.copy(tip).sub(_v2).normalize(); }
-    else camera.getWorldDirection(dir);
+    if (!P._hasRay) return false;
+    origin.copy(P._tip);
+    dir.copy(P._dir);   // index-finger direction (distal -> tip), world space
     return true;
   }
   P.obj.getWorldPosition(origin);
@@ -1602,11 +1670,11 @@ function updateCard(dt, t) {
   _camDir.y = 0;
   if (_camDir.lengthSq() < 0.001) _camDir.set(0, 0, -1);
   _camDir.normalize();
-  const rx = -_camDir.z, rz = _camDir.x;   // right vector (yaw only)
+  // Card dead ahead of the trainee, centred, just a little above eye level
+  // (Rodrigo, Dec 15: it sat too far left and low).
   _cardTarget.copy(_camPos)
-    .addScaledVector(_camDir, 1.12)
-    .addScaledVector(new THREE.Vector3(rx, 0, rz), -0.46);
-  _cardTarget.y = _camPos.y - 0.12;
+    .addScaledVector(_camDir, 1.12);
+  _cardTarget.y = _camPos.y + 0.12;
   if (cardShakeT > 0) {
     cardShakeT -= dt;
     _cardTarget.x += Math.sin(t * 55) * 0.012 * Math.max(cardShakeT, 0);
@@ -1617,11 +1685,12 @@ function updateCard(dt, t) {
 
 /* ================= main loop ================= */
 const clock = new THREE.Clock();
-renderer.setAnimationLoop(function () {
+renderer.setAnimationLoop(function (time, frame) {
   const dt = Math.min(clock.getDelta(), 0.05);
   const t = clock.elapsedTime;
   if (renderer.xr.isPresenting) {
     updateVR(dt);
+    updateHands(frame);   // raw joint-pose pinch detection (try/catch inside)
   } else {
     desktopMove(dt);
     camera.rotation.x = player.pitch;
