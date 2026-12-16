@@ -73,6 +73,8 @@
           little clock fill. Grab and drag where a step asks for it.</li>
       <li><b>VR hands:</b> close a fist and pull to drag the world; twist the fist to turn.</li>
       <li><b>VR controllers:</b> point at the pulsing part and hold the trigger for 2 seconds.</li>
+      <li><b>Panel steps:</b> when a step works on the GOI panel, a quick <b>tap</b> on the highlighted
+          item works too — the 2-second hold stays as the fallback.</li>
       <li><b>Desktop:</b> W A S D to walk, drag to look, <b>press and hold</b> the mouse on the pulsing part for 2 seconds.</li>
       <li><b>Voice guide:</b> every step is spoken aloud. Tap the speaker icon on the instruction
           card to mute it; tap the card's title to hear the step again.</li>
@@ -466,6 +468,12 @@ function drawScreen() {
       g.fillStyle = '#fff'; g.font = 'bold 11px Arial'; g.textAlign = 'center';
       g.fillText('E-STOP', 46, H - 41); g.textAlign = 'left';
     }
+    if (goi.flash) {
+      // panel-click feedback: the tapped GOI item flashes green
+      g.fillStyle = 'rgba(53,194,110,0.35)';
+      g.strokeStyle = '#35c26e'; g.lineWidth = 5;
+      g.beginPath(); g.roundRect(goi.flash.x, goi.flash.y, goi.flash.w, goi.flash.h, 10); g.fill(); g.stroke();
+    }
   }
   screenTex.needsUpdate = true;
 }
@@ -508,6 +516,134 @@ function makePivot(mesh, root) {
   pivot.attach(mesh);
   pivot.userData.homePos = pivot.position.clone();
   return pivot;
+}
+
+/* ================= added props: wheel, horn, cameras, sensors =================
+   Dec 16 package (Rodrigo's Quest-test feedback): the Lab model has no
+   visible steering wheel, its horn prop sat mid-deck where the operator
+   cannot see it, and there are no camera / sensor surfaces for the
+   walk-around steps to inspect. These props are built in tugRoot (OBJ)
+   space and registered in PARTS, so highlights, hit tests and the
+   wrong-part feedback all treat them as part of the tugger. */
+let wheelSpin = null;   // the steering wheel's rotating group (rim + spokes + hub)
+const camGlassMat = new THREE.MeshStandardMaterial({ color: 0x0d1826, roughness: 0.18, metalness: 0.55 });
+const sensorGlassMat = new THREE.MeshStandardMaterial({ color: 0x0b0f14, roughness: 0.3, metalness: 0.35 });
+const camHousingMat = new THREE.MeshStandardMaterial({ color: 0x14171b, roughness: 0.5, metalness: 0.25 });
+
+function buildVehicleGear() {
+  /* ---- the five VGU camera pairs on the sensor head (step 3 targets) ----
+     The head is a portal frame, not a solid block (verified by raycast):
+     its side panels exist only around z 1.78..2.05 in the y band
+     -0.74..-0.44, and the top is solid at z 2.11. The pods are mounted on
+     those real surfaces — front pair high on the frame, back pair lower —
+     and the step's inspection points sit on the pods. */
+  function pod(cx, cy, cz, facing) {
+    const grp = new THREE.Group();
+    grp.position.set(cx, cy, cz);
+    const housing = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.05, 0.06), camHousingMat);
+    housing.castShadow = true;
+    // orient the housing: depth (0.05, local Y) along the facing
+    if (facing === '-x' || facing === '+x') { housing.rotation.z = Math.PI / 2; }
+    if (facing === '+z') { housing.rotation.x = Math.PI / 2; }
+    grp.add(housing);
+    [-0.029, 0.029].forEach(function (off) {
+      const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.0165, 0.0185, 0.016, 18), camGlassMat);
+      if (facing === '-x') { lens.rotation.z = Math.PI / 2; lens.position.set(-0.028, off, 0); }
+      else if (facing === '+x') { lens.rotation.z = Math.PI / 2; lens.position.set(0.028, off, 0); }
+      else if (facing === '+z') { lens.rotation.x = Math.PI / 2; lens.position.set(off, 0, 0.028); }
+      else { lens.rotation.x = Math.PI / 2; lens.position.set(off, 0.028, 0); }
+      grp.add(lens);
+    });
+    tugRoot.add(grp);
+    return grp;
+  }
+  pod(-0.372, -0.70, 1.94, '-x');   // left-front pair
+  pod(-0.330, -0.50, 1.80, '-x');   // left-back pair
+  pod( 0.175, -0.70, 1.94, '+x');   // right-front pair
+  pod( 0.175, -0.50, 1.80, '+x');   // right-back pair
+  pod(-0.09, -0.58, 2.125, '+z');   // top pair, facing up
+
+  /* ---- obstruction sensor windows (step 2 visuals): dark strips low on
+     the front, both sides and the rear, plus the distinct rear sensor ---- */
+  function strip(w, x, y, z, alongX) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(alongX ? w : 0.03, alongX ? 0.03 : w, 0.075), sensorGlassMat);
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    tugRoot.add(m);
+    return m;
+  }
+  // front PODS window: a compact strip on the nose crest — the low front
+  // face is a rounded bulge, and raycasts put its crest at y 0.90 around
+  // x 0.15 in the z 0.3..0.8 band — with three lens dots
+  const frontStrip = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.025, 0.13), sensorGlassMat);
+  frontStrip.position.set(0.15, 0.90, 0.35);
+  frontStrip.castShadow = true;
+  tugRoot.add(frontStrip);
+  [-0.04, 0, 0.04].forEach(function (dx) {
+    const dot = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.016, 12), camGlassMat);
+    dot.rotation.x = Math.PI / 2;
+    dot.position.set(0.15 + dx, 0.9175, 0.35);
+    tugRoot.add(dot);
+  });
+  PARTS['SensorStripFront'] = frontStrip;
+  // side strips hug the plan-view skirt taper (rotation.z -0.16, raycast fit)
+  PARTS['SensorStripLeft'] = strip(0.55, -0.398, -0.05, 0.21, false);
+  PARTS['SensorStripLeft'].rotation.z = -0.16;
+  PARTS['SensorStripRight'] = strip(0.55, 0.391, -0.05, 0.21, false);
+  PARTS['SensorStripRight'].rotation.z = -0.16;
+  PARTS['SensorStripRear'] = strip(0.55, -0.02, -0.792, 0.45, true);
+  // SODS window on the sensor head's front face (step 2's second target);
+  // the face slants ~9 deg in plan view, hence the same -0.16 yaw
+  const headStrip = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.025, 0.09), sensorGlassMat);
+  headStrip.position.set(-0.04, -0.352, 1.835);
+  headStrip.rotation.z = -0.16;
+  headStrip.castShadow = true;
+  tugRoot.add(headStrip);
+  PARTS['SensorStripHead'] = headStrip;
+  // the distinct reverse obstruction sensor (S7 Plus): a round pod on the
+  // mast's rear face — step 2's third target now sits on it
+  const rearSensor = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.03, 22),
+    new THREE.MeshStandardMaterial({ color: 0x14171b, roughness: 0.5, metalness: 0.25 }));
+  rearSensor.position.set(-0.09, -0.782, 0.60);   // mast rear face is at y -0.772 (raycast)
+  rearSensor.castShadow = true;
+  tugRoot.add(rearSensor);
+  const rearLens = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.027, 0.012, 18), camGlassMat);
+  rearLens.position.set(0, -0.017, 0);
+  rearSensor.add(rearLens);
+  PARTS['RearSensor'] = rearSensor;
+
+  /* ---- steering column + wheel at the operator station (step 8) ---- */
+  const colBase = new THREE.Vector3(0.08, 0.13, 0.955);    // on the deck, in front of the panel
+  const wheelC = new THREE.Vector3(0.08, 0.185, 1.155);
+  const colDir = wheelC.clone().sub(colBase);
+  const column = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.025, colDir.length(), 14), MAT.darkMetal);
+  column.position.copy(colBase).addScaledVector(colDir, 0.5);
+  column.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), colDir.clone().normalize());
+  column.castShadow = true;
+  tugRoot.add(column);
+  const wheelGrp = new THREE.Group();
+  wheelGrp.position.copy(wheelC);
+  const wax = new THREE.Vector3(0, -0.72, 0.69).normalize();   // wheel axis: toward the operator, tilted up
+  const wyy = new THREE.Vector3().crossVectors(wax, new THREE.Vector3(1, 0, 0)).normalize();
+  const wxx = new THREE.Vector3().crossVectors(wyy, wax).normalize();
+  wheelGrp.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(wxx, wyy, wax));
+  tugRoot.add(wheelGrp);
+  wheelSpin = new THREE.Group();
+  wheelGrp.add(wheelSpin);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.098, 0.0135, 12, 40),
+    new THREE.MeshStandardMaterial({ color: 0x1b1e22, roughness: 0.5, metalness: 0.15 }));
+  rim.castShadow = true;
+  rim.name = 'SteeringWheel';
+  wheelSpin.add(rim);
+  PARTS['SteeringWheel'] = rim;
+  const spokeH = new THREE.Mesh(new THREE.BoxGeometry(0.180, 0.020, 0.010), MAT.darkMetal);
+  wheelSpin.add(spokeH);
+  const spokeD = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.092, 0.010), MAT.darkMetal);
+  spokeD.position.y = -0.048;
+  wheelSpin.add(spokeD);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.032, 20), MAT.darkMetal);
+  hub.rotation.x = Math.PI / 2;   // cylinder axis onto the wheel axis
+  wheelSpin.add(hub);
 }
 
 function buildPanelGear() {
@@ -560,14 +696,28 @@ function buildPanelGear() {
   if (PARTS['KeySwitch']) keyPivot = makePivot(PARTS['KeySwitch'], tugRoot);
   if (PARTS['EStop_Button']) estopPivot = makePivot(PARTS['EStop_Button'], tugRoot);
 
-  // horn button prop on the console top (the Lab model's panel has no separate horn mesh)
-  const horn = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.008, 20),
-    new THREE.MeshStandardMaterial({ color: 0x2a2e33, roughness: 0.4, metalness: 0.2 }));
-  horn.position.set(0.245, 0.475, 1.212);
-  horn.rotation.x = Math.PI / 2 - 0.62;   // roughly flush with the sloped console top
-  horn.name = 'HornButton';
-  tugRoot.add(horn);
-  PARTS['HornButton'] = horn;
+  // horn button on the OPERATOR side of the console (Dec 16): the previous
+  // prop sat mid-deck at (0.245, 0.475, 1.212), in front of the steering
+  // column and out of the operator's sight. The first replacement spot, on
+  // the console crest at (0.225, 0.292), turned out to sit UNDER the panel
+  // overhang (raycast: the panel face passes at z 1.313 above it), so the
+  // button now sits on the flat console deck (z 0.95, raycast-verified) to
+  // the operator's right of the steering wheel — a steel bezel with a
+  // proud round button, where the operator's hand falls.
+  const hornBezel = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.033, 0.010, 24), MAT.steel);
+  hornBezel.position.set(0.30, 0.20, 0.956);
+  hornBezel.rotation.x = Math.PI / 2 - 0.18;   // nearly flat, tilted slightly toward the operator
+  tugRoot.add(hornBezel);
+  const hornBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.012, 24),
+    new THREE.MeshStandardMaterial({ color: 0x23272c, roughness: 0.35, metalness: 0.25 }));
+  hornBtn.position.set(0.30, 0.20, 0.963);
+  hornBtn.rotation.x = Math.PI / 2 - 0.18;
+  hornBtn.castShadow = true;
+  hornBtn.name = 'HornButton';
+  tugRoot.add(hornBtn);
+  PARTS['HornButton'] = hornBtn;
+
+  buildVehicleGear();
 }
 
 /* panel tap targets, in texture (u, v-up) coordinates. The hit test is a
@@ -1774,6 +1924,7 @@ function restartModule() {
   stackMode = 'off'; setStack({});
   if (keyPivot) { keyPivot.quaternion.identity(); }
   if (estopPivot) { estopPivot.quaternion.identity(); estopPivot.position.copy(estopPivot.userData.homePos); }
+  if (wheelSpin) wheelSpin.rotation.z = 0;
   startStep(0);
 }
 
@@ -1879,6 +2030,26 @@ function updateHold(dt) {
    the current voice clip; on the speaker glyph it toggles mute. A long
    press is the hold above, never a quick tap. */
 const cardPress = { P: null, zone: null, t0: 0 };
+/* panel quick-tap (Dec 16): on panel-based steps a SHORT press released
+   while still on the panel item clicks it directly — the 2-second hold
+   remains as the fallback (the hold starts as usual in pressStart). */
+const panelPress = { P: null, target: null, t0: 0 };
+let suppressMouseWrong = false;   // a mouse release that just clicked a panel item is not a wrong tap
+/* visual feedback for a panel click: flash the item's region on the GOI
+   overlay. Regions outside the screen area (soft keys, keypad) get no
+   flash — there the screen advancing is the feedback. */
+function flashPanelTarget(t) {
+  const SU0 = 0.175, SU1 = 0.665, SV0 = 0.455, SV1 = 0.865;   // the screen's rect in panel (u, v), as in buildPanelGear
+  const cx = (t.u - SU0) / (SU1 - SU0), cy = (SV1 - t.v) / (SV1 - SV0);
+  if (cx < -0.1 || cx > 1.1 || cy < -0.1 || cy > 1.1) return;
+  const hw = Math.max((t.du || 0.08) / (SU1 - SU0), 0.11) / 2;
+  const hh = Math.max((t.dv || 0.06) / (SV1 - SV0), 0.11) / 2;
+  const f = { x: Math.max(0, (cx - hw)) * 512, y: Math.max(0, (cy - hh)) * 400,
+              w: Math.min(1, hw * 2) * 512, h: Math.min(1, hh * 2) * 400 };
+  goi.flash = f;
+  drawScreen();
+  tween(0.65, function () {}, function () { if (goi.flash === f) { goi.flash = null; drawScreen(); } });
+}
 function pressStart(P) {
   if (!modelReady || S.idx < 0) return;
   if (P.kind === 'mouse') mouseRay(lastMouseEvt, P);
@@ -1886,6 +2057,7 @@ function pressStart(P) {
   const tip = pointerTip(P, _htip);
   const ca = cardAim(_ho, _hd, hasRay, tip);
   cardPress.P = P; cardPress.zone = ca ? ca.zone : null; cardPress.t0 = performance.now();
+  panelPress.P = null; panelPress.target = null;
   if (hold.active) return;
   if (S.phase === 'noteBefore' || S.phase === 'noteAfter' || S.phase === 'done') {
     if (ca) beginHold(P, 'card', null, ca.point);
@@ -1896,13 +2068,35 @@ function pressStart(P) {
   const t = currentTarget();
   if (t && t.id !== 'steer') {   // the steering target completes by dragging, never by a hold
     const aim = aimHit(t, _ho, _hd, hasRay, tip);
-    if (aim) { beginHold(P, 'target', t, aim); return; }
+    if (aim) {
+      if (t.kind === 'panel') { panelPress.P = P; panelPress.target = t; panelPress.t0 = performance.now(); }
+      beginHold(P, 'target', t, aim); return;
+    }
   }
   // a press starting on a wrong tugger part: immediate gentle correction, no clock.
   // (The mouse gets this on release instead — a press there may be a look-drag.)
   if (P.kind !== 'mouse' && hasRay && anyPartHitByRay(_ho, _hd)) wrongPart();
 }
 function pressEnd(P) {
+  // panel quick-tap: a short press released while still on the panel item
+  // clicks it — fire the step's handler now and cancel the fallback hold
+  if (panelPress.P === P && panelPress.target) {
+    const pt = panelPress.target;
+    const quick = performance.now() - panelPress.t0 < 500;
+    panelPress.P = null; panelPress.target = null;
+    if (quick && S.phase === 'action' && !pt.done && currentTarget() === pt) {
+      if (P.kind === 'mouse') mouseRay(lastMouseEvt, P);
+      const hasRay2 = pointerRay(P, _ho, _hd);
+      const tip2 = pointerTip(P, _htip);
+      if (aimHit(pt, _ho, _hd, hasRay2, tip2)) {
+        if (hold.active && hold.P === P) endHold();
+        flashPanelTarget(pt);
+        const st2 = S.step;
+        if (st2 && st2.onTarget) st2.onTarget(pt, P);
+        suppressMouseWrong = true;
+      }
+    }
+  }
   if (hold.active && hold.P === P) endHold();
   if (cardPress.P === P) {
     if (cardPress.zone && performance.now() - cardPress.t0 < 450) {
@@ -1922,6 +2116,7 @@ renderer.domElement.addEventListener('pointerdown', function (e) {
   if (e.pointerType === 'touch') return;
   lastMouseEvt = { clientX: e.clientX, clientY: e.clientY };
   mouseDown = { x: e.clientX, y: e.clientY, t: performance.now() };
+  suppressMouseWrong = false;
   const st = S.step;
   if (st && st.mouseDown) st.mouseDown(e);
   dragging = { x: e.clientX, y: e.clientY };
@@ -1956,8 +2151,10 @@ window.addEventListener('pointerup', function (e) {
     const dx = e.clientX - wasDown.x, dy = e.clientY - wasDown.y;
     const quick = Math.sqrt(dx * dx + dy * dy) < 6 && performance.now() - wasDown.t < 500;
     // a quick click that hit no target and no card zone, but did hit the
-    // tugger, is a wrong-part tap (the hold path corrects XR presses at once)
-    if (quick && modelReady && S.idx >= 0 && S.phase === 'action') {
+    // tugger, is a wrong-part tap (the hold path corrects XR presses at once);
+    // a release that just clicked a panel item is none of that
+    if (quick && suppressMouseWrong) { suppressMouseWrong = false; }
+    else if (quick && modelReady && S.idx >= 0 && S.phase === 'action') {
       mouseRay(e, mousePtr);
       const t = currentTarget();
       const onT = t ? aimHit(t, mousePtr._origin, mousePtr._dir, true, null) : null;
@@ -2047,9 +2244,9 @@ function buildSteps() {
       text: 'Hold the pinch on each highlighted sensor for 2 seconds. Check the optics covers and the channel around the ' +
         'recessed sensors for damage and/or debris. Clean if necessary.',
       setup: function () {
-        const a = meshTarget('Front_Foot');  a.fb = 'Primary obstruction detection sensor (PODS) and bumper channel — checked.'; a.clip = 'fb-02-1';
-        const b = meshTarget('Sensor_Head'); b.fb = 'Hood-mounted secondary obstruction sensor (SODS) — checked.'; b.clip = 'fb-02-2';
-        const c = pointTarget(new THREE.Vector3(-0.09, -0.55, 0.60), 0.16, 0.10);
+        const a = meshTarget('SensorStripFront');  a.fb = 'Primary obstruction detection sensor (PODS) and bumper channel — checked.'; a.clip = 'fb-02-1';
+        const b = meshTarget('SensorStripHead'); b.fb = 'Hood-mounted secondary obstruction sensor (SODS) — checked.'; b.clip = 'fb-02-2';
+        const c = pointTarget(new THREE.Vector3(-0.09, -0.805, 0.60), 0.16, 0.10);   // on the rear sensor pod (was inside the mast, invisible)
         c.fb = 'Reverse obstruction sensor (S7 Plus only) — checked.'; c.clip = 'fb-02-3';
         activeTargets = [a, b, c];
       },
@@ -2066,10 +2263,10 @@ function buildSteps() {
         'and the pair on top facing up — 10 cameras in all. Clean if necessary.',
       setup: function () {
         const defs = [
-          { p: [-0.33, -0.78, 1.80], fb: 'Left-front camera pair — inspected.', clip: 'fb-03-1' },
-          { p: [-0.33, -0.38, 1.80], fb: 'Left-back camera pair — inspected.', clip: 'fb-03-2' },
-          { p: [0.15, -0.78, 1.80], fb: 'Right-front camera pair — inspected.', clip: 'fb-03-3' },
-          { p: [0.15, -0.38, 1.80], fb: 'Right-back camera pair — inspected.', clip: 'fb-03-4' },
+          { p: [-0.385, -0.70, 1.94], fb: 'Left-front camera pair — inspected.', clip: 'fb-03-1' },
+          { p: [-0.345, -0.50, 1.80], fb: 'Left-back camera pair — inspected.', clip: 'fb-03-2' },
+          { p: [0.19, -0.70, 1.94], fb: 'Right-front camera pair — inspected.', clip: 'fb-03-3' },
+          { p: [0.19, -0.50, 1.80], fb: 'Right-back camera pair — inspected.', clip: 'fb-03-4' },
           { p: [-0.09, -0.58, 2.14], fb: 'All 10 VGU camera lenses inspected.', clip: 'fb-03-5' },
         ];
         activeTargets = defs.map(function (d) {
@@ -2088,7 +2285,7 @@ function buildSteps() {
         'off, unplug the battery pigtail from the charger, and plug it into the GT10 pigtail. From an ' +
         'Auto-Charge unit, never disconnect manually unless the light stack shows red (error) — contact ' +
         'a supervisor. Never open the Control Box — high voltage.',
-      text: 'Hold the pinch on the battery indicator at the top of the GOI panel for 2 seconds to check the charge before placing ' +
+      text: 'Hold the pinch on the battery indicator at the top of the GOI panel for 2 seconds — or simply tap it — to check the charge before placing ' +
         'the GT10 in service.',
       setup: function () {
         const t = panelTarget(0.60, 0.80, 0.075, 0.13, 0.10);
@@ -2129,7 +2326,7 @@ function buildSteps() {
     {
       title: 'Wait for the system to initialize',
       text: 'Watch the GOI screen. Initialization is complete when the Manual Mode / Main Menu screen ' +
-        'is displayed — then hold the pinch on the screen for 2 seconds.',
+        'is displayed — then hold the pinch on the screen for 2 seconds, or tap the screen.',
       setup: function () {
         this.ready = false; this.bootT = 0;
         goi.screen = 'boot'; goi.bootP = 0; drawScreen();
@@ -2157,7 +2354,7 @@ function buildSteps() {
     /* 7 — Battery level on the GOI */
     {
       title: 'Check the battery level on the GOI',
-      text: 'On the panel, press the Option key under the Battery Level tab (the soft key row under the screen) — hold the pinch on it for 2 seconds.',
+      text: 'On the panel, press the Option key under the Battery Level tab (the soft key row under the screen) — hold the pinch on it for 2 seconds, or tap it.',
       setup: function () {
         const t = panelTarget(0.30, 0.42, 0.07, 0.13, 0.08);
         t.clip = 'fb-07-1';
@@ -2176,20 +2373,34 @@ function buildSteps() {
         });
       },
     },
-    /* 8 — Horn + steering */
+    /* 8 — Horn + steering wheel */
     {
-      title: 'Test the horn and the steering handle',
-      text: 'Hold the pinch on the horn button on the console for 2 seconds. Then grab the console (steering handle) and move it ' +
-        'left and right to confirm free movement.',
+      title: 'Test the horn and the steering wheel',
+      text: 'Hold the pinch on the horn button on the console, beside the steering wheel, for 2 seconds. Then grab the steering wheel ' +
+        'and turn it left and right to confirm free movement.',
       setup: function () {
-        this.grab = null; this.mgrab = null; this.min = 0; this.max = 0;
+        this.grab = null; this.mgrab = null;
+        this.angle = 0; this.minA = 0; this.maxA = 0;
         const horn = meshTarget('HornButton', 0.05);
         horn.fb = 'Horn works.';
         horn.clip = 'fb-08-1';
-        const steer = meshTarget('Console');
+        const steer = meshTarget('SteeringWheel', 0.04);
         steer.id = 'steer';
         steer.clip = 'fb-08-2';
         activeTargets = [horn, steer];
+      },
+      // dragging the wheel turns it on its axis; the step completes once
+      // the wheel has travelled both ways past ±0.5 rad
+      turnWheel: function (dA) {
+        this.angle += dA;
+        if (wheelSpin) wheelSpin.rotation.z = this.angle;
+        this.minA = Math.min(this.minA, this.angle);
+        this.maxA = Math.max(this.maxA, this.angle);
+        const steer = activeTargets[1];
+        if (steer && !steer.done && this.minA < -0.5 && this.maxA > 0.5) {
+          this.grab = null; this.mgrab = null;
+          finishTarget(steer, 'Steering moves freely, left and right.');
+        }
       },
       customActivate: function (P, origin, dir, tip) {
         const steer = activeTargets[1];
@@ -2199,7 +2410,7 @@ function buildSteps() {
         const hit = (dir && targetHitByRay(steer, origin, dir)) || targetHitByTip(steer, tip);
         if (hit) {
           const tp = pointerTip(P, new THREE.Vector3());
-          if (tp) { this.grab = { P: P, x0: tp.x }; this.min = 0; this.max = 0; }
+          if (tp) { this.grab = { P: P, x0: tp.x }; }
           return true;
         }
         return false;
@@ -2213,11 +2424,8 @@ function buildSteps() {
             const tp = pointerTip(P, _v1);
             if (tp) {
               const dx = tp.x - this.grab.x0;
-              this.min = Math.min(this.min, dx); this.max = Math.max(this.max, dx);
-              if (this.min < -0.05 && this.max > 0.05) {
-                this.grab = null;
-                finishTarget(steer, 'Steering moves freely, left and right.');
-              }
+              this.grab.x0 = tp.x;
+              if (dx) this.turnWheel(dx * 2.4);
             }
           }
         }
@@ -2227,17 +2435,14 @@ function buildSteps() {
         if (steer.done) return;
         mouseRay(e, mousePtr);
         if (targetHitByRay(steer, mousePtr._origin, mousePtr._dir)) {
-          this.mgrab = { x0: e.clientX }; this.min = 0; this.max = 0;
+          this.mgrab = { x0: e.clientX };
         }
       },
       mouseMove: function (e) {
         if (!this.mgrab) return false;
         const dx = e.clientX - this.mgrab.x0;
-        this.min = Math.min(this.min, dx); this.max = Math.max(this.max, dx);
-        if (this.min < -70 && this.max > 70) {
-          this.mgrab = null;
-          finishTarget(activeTargets[1], 'Steering moves freely, left and right.');
-        }
+        this.mgrab.x0 = e.clientX;
+        if (dx) this.turnWheel(dx * 0.012);
         return true;
       },
       mouseUp: function () { this.mgrab = null; },
@@ -2333,7 +2538,7 @@ function buildSteps() {
       },
       cardText: function () {
         return this.phase11 === 'option'
-          ? 'On the GOI keypad, hold the pinch on “1” for 2 seconds to select option 1 (Start Route).'
+          ? 'On the GOI keypad, hold the pinch on “1” for 2 seconds — or tap it — to select option 1 (Start Route).'
           : 'The green Start button is lit. Hold the pinch on it for 2 seconds to home the steering.';
       },
       onTarget: function (t) {
@@ -2457,7 +2662,7 @@ function buildSteps() {
     /* 13 — WiFi + Fleet Central */
     {
       title: 'Check WiFi and Fleet Central connection',
-      text: 'Hold the pinch on the two status icons in the right column of the GOI screen: WiFi and Fleet Central.',
+      text: 'Hold the pinch on the two status icons in the right column of the GOI screen — or tap each one: WiFi and Fleet Central.',
       setup: function () {
         goi.screen = 'menu'; drawScreen();
         const w = panelTarget(0.608, 0.734, 0.05, 0.11, 0.055); w.fb = 'WiFi connected.'; w.clip = 'fb-13-1';
