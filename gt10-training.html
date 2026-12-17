@@ -69,13 +69,13 @@
       step is completed only when <b>you perform the action on the tugger</b> — walk to it,
       touch it, press it, turn it.</p>
     <ul>
-      <li><b>VR hands:</b> aim at the pulsing part and <b>hold a pinch for 2 seconds</b> — watch the
+      <li><b>VR hands:</b> aim at the pulsing part and <b>hold a pinch for 1 second</b> — watch the
           little clock fill. Grab and drag where a step asks for it.</li>
       <li><b>VR hands:</b> close a fist and pull to drag the world; twist the fist to turn.</li>
-      <li><b>VR controllers:</b> point at the pulsing part and hold the trigger for 2 seconds.</li>
+      <li><b>VR controllers:</b> point at the pulsing part and hold the trigger for 1 second.</li>
       <li><b>Panel steps:</b> when a step works on the GOI panel, a quick <b>tap</b> on the highlighted
-          item works too — the 2-second hold stays as the fallback.</li>
-      <li><b>Desktop:</b> W A S D to walk, drag to look, <b>press and hold</b> the mouse on the pulsing part for 2 seconds.</li>
+          item works too — the 1-second hold stays as the fallback.</li>
+      <li><b>Desktop:</b> W A S D to walk, drag to look, <b>press and hold</b> the mouse on the pulsing part for 1 second.</li>
       <li><b>Voice guide:</b> every step is spoken aloud. Tap the speaker icon on the instruction
           card to mute it; tap the card's title to hear the step again.</li>
       <li><b>Viewpoints:</b> keys 1–3 or the “Go to:” bar below. In VR, B = next viewpoint, A = previous;
@@ -827,7 +827,58 @@ function makeRing(x, z, label, color) {
   grp.add(spr);
   grp.visible = false;
   scene.add(grp);
-  return { grp: grp, center: new THREE.Vector3(x, 0.35, z), radius: 0.5 };
+  return { grp: grp, center: new THREE.Vector3(x, 0.35, z), radius: 0.5, color: color || 0x2f9df6 };
+}
+
+/* ---- floating pinch ball for the floor-ring steps (Dec 17, 2026, Rodrigo) ----
+   The circle stays on the ground to show where to stand, but pinching down
+   at the floor is uncomfortable. When the trainee is standing on the
+   current ring, a ball floats in front of them at arm's reach; pinch-holding
+   the ball completes the ring target exactly as pinching the ring itself
+   did (same hold, same clock riding the pinch, same feedback). Away from
+   the ring there is no ball — the trainee must still walk to each circle
+   first. Applies to every 'ring' target: the four walk-around stations of
+   step 1 and the station marker of step 10. */
+const PINCH_BALL_R = 0.045;      // ball radius (m)
+const PINCH_BALL_DIST = 0.55;    // how far in front of the headset it floats
+const PINCH_BALL_DROP = 0.12;    // below eye level — about chest height
+const RING_STAND_DIST = 0.7;     // "standing on the ring" — the reach step 10 already used
+const pinchBall = new THREE.Mesh(new THREE.SphereGeometry(PINCH_BALL_R, 24, 18),
+  new THREE.MeshStandardMaterial({ color: 0x2f9df6, emissive: 0x2f9df6, emissiveIntensity: 0.55, roughness: 0.35 }));
+pinchBall.visible = false;
+scene.add(pinchBall);
+const pinchBallState = { target: null, pos: new THREE.Vector3() };
+const _pbCam = new THREE.Vector3(), _pbDir = new THREE.Vector3(), _pbWant = new THREE.Vector3();
+function ringBallActive(t) {
+  return !!(t && t.kind === 'ring' && pinchBall.visible && pinchBallState.target === t);
+}
+function updatePinchBall(dt, time) {
+  const t = (S.phase === 'action' && modelReady) ? currentTarget() : null;
+  let show = false;
+  if (t && t.kind === 'ring') {
+    camera.getWorldPosition(_pbCam);
+    const d = Math.hypot(_pbCam.x - t.center.x, _pbCam.z - t.center.z);
+    if (d < RING_STAND_DIST) {
+      camera.getWorldDirection(_pbDir); _pbDir.y = 0;   // float level, never up/down with the gaze
+      if (_pbDir.lengthSq() > 1e-6) {
+        _pbDir.normalize();
+        _pbWant.copy(_pbCam).addScaledVector(_pbDir, PINCH_BALL_DIST);
+        _pbWant.y = _pbCam.y - PINCH_BALL_DROP;
+        if (!pinchBall.visible || pinchBallState.target !== t) pinchBall.position.copy(_pbWant);
+        else pinchBall.position.lerp(_pbWant, 1 - Math.pow(0.0001, dt));   // glide after the gaze, no jitter
+        show = true;
+      }
+    }
+  }
+  pinchBall.visible = show;
+  pinchBallState.target = show ? t : null;
+  if (show) {
+    pinchBallState.pos.copy(pinchBall.position);
+    const s = 1 + 0.10 * Math.sin(time * 5);   // same gentle pulse as the target highlight
+    pinchBall.scale.set(s, s, s);
+    pinchBall.material.color.setHex(t.ring.color);   // blue stations, green station marker
+    pinchBall.material.emissive.setHex(t.ring.color);
+  }
 }
 
 /* ================= instruction card (3D, floats beside the trainee) ================= */
@@ -1827,6 +1878,7 @@ function targetHitByRay(t, origin, dir) {
     return !!rayPassPoint(origin, dir, _hc, _hs.length() * 0.5 + (t.hitPad || 0.03));
   }
   if (t.kind === 'ring') {
+    if (ringBallActive(t) && rayPassPoint(origin, dir, pinchBallState.pos, PINCH_BALL_R + 0.05)) return true;
     if (raycaster.intersectObject(t.ring.grp, true).length > 0) return true;
     return !!rayPassPoint(origin, dir, t.center, t.radius);
   }
@@ -1849,6 +1901,7 @@ function targetHitByTip(t, tip) {
     const uv = panelUVFromWorld(tip);
     return uv.dist < 0.15 && Math.abs(uv.u - t.u) <= t.du && Math.abs(uv.v - t.v) <= t.dv;
   }
+  if (t.kind === 'ring' && ringBallActive(t) && tip.distanceTo(pinchBallState.pos) < PINCH_BALL_R + 0.06) return true;
   return tip.distanceTo(t.center) < t.radius + 0.06;
 }
 /* like the tests above, but returns the AIM POINT (where the clock sits)
@@ -1865,6 +1918,10 @@ function aimHit(t, origin, dir, hasRay, tip) {
       const rp = rayPassPoint(origin, dir, _hc, _hs.length() * 0.5 + (t.hitPad || 0.03));
       if (rp) return rp.clone();
     } else if (t.kind === 'ring') {
+      if (ringBallActive(t)) {
+        const bp = rayPassPoint(origin, dir, pinchBallState.pos, PINCH_BALL_R + 0.05);
+        if (bp) return bp.clone();
+      }
       const h = raycaster.intersectObject(t.ring.grp, true);
       if (h.length) return h[0].point;
       const rp = rayPassPoint(origin, dir, t.center, t.radius);
@@ -1951,7 +2008,7 @@ function restartModule() {
   startStep(0);
 }
 
-/* ================= hold-to-activate: the 2-second pinch-hold =================
+/* ================= hold-to-activate: the 1-second pinch-hold =================
    Rodrigo's word after his Quest test: a tap is too easy to miss and too
    easy to fire by accident — "o tap pode ser pinch por 2 segundos no
    lugar certo com reloginho". Every tap-style activation (rings, sensors,
@@ -1966,7 +2023,7 @@ function restartModule() {
    immediately (no clock). The two drags (step 8 steering, step 12 test
    object) are not taps: their grabs still start on the press edge via
    the steps' customActivate, exactly as before. */
-const HOLD_MS = 2000;
+const HOLD_MS = 1000;   // Dec 17, 2026 (Rodrigo): every pinch-hold on this page is 1 second
 const hold = { active: false, P: null, kind: null, target: null, t: 0, aim: new THREE.Vector3() };
 const clockCanvas = document.createElement('canvas');
 clockCanvas.width = clockCanvas.height = 256;
@@ -2056,7 +2113,7 @@ function updateHold(dt) {
    press is the hold above, never a quick tap. */
 const cardPress = { P: null, zone: null, t0: 0 };
 /* panel quick-tap (Dec 16): on panel-based steps a SHORT press released
-   while still on the panel item clicks it directly — the 2-second hold
+   while still on the panel item clicks it directly — the 1-second hold
    remains as the fallback (the hold starts as usual in pressStart). */
 const panelPress = { P: null, target: null, t0: 0 };
 let suppressMouseWrong = false;   // a mouse release that just clicked a panel item is not a wrong tap
@@ -2143,7 +2200,7 @@ function pressEnd(P) {
   }
 }
 
-/* mouse fallback: press-and-hold = activation (the same 2 s hold as the
+/* mouse fallback: press-and-hold = activation (the same 1 s hold as the
    pinch and the trigger); drags on special objects are handled per-step,
    and a press that moves becomes a look-drag and cancels the hold */
 const mousePtr = { kind: 'mouse', idx: -1, obj: null, pinch: false, select: false };
@@ -2261,7 +2318,7 @@ function buildSteps() {
     {
       title: 'Walk around the GT10 and inspect for damage',
       text: 'Go to each marked station — front, left side, rear, right side — and hold the pinch ' +
-        'on the ring for 2 seconds. ' +
+        'on the ring for 1 second. ' +
         'Look for signs of impact, especially to cameras or components. OSHA requires this inspection ' +
         'before the GT10 is placed in service, and after each shift on around-the-clock operations.',
       setup: function () {
@@ -2277,7 +2334,7 @@ function buildSteps() {
     /* 2 — Obstruction sensors */
     {
       title: 'Inspect the obstruction sensors',
-      text: 'Hold the pinch on each highlighted sensor for 2 seconds. Check the optics covers and the channel around the ' +
+      text: 'Hold the pinch on each highlighted sensor for 1 second. Check the optics covers and the channel around the ' +
         'recessed sensors for damage and/or debris. Clean if necessary.',
       setup: function () {
         const a = meshTarget('SensorStripFront');  a.fb = 'Primary obstruction detection sensor (PODS) and bumper channel — checked.'; a.clip = 'fb-02-1';
@@ -2295,7 +2352,7 @@ function buildSteps() {
         'highlight debris. Light dust: blower brush. Heavier buildup: Seegrid VGU lens cleaner on a clean ' +
         'microfiber cloth, wiped gently. Never rub, scrub, or apply high pressure — it damages the ' +
         'anti-reflection coating and can shift the lens out of alignment.',
-      text: 'Hold the pinch on each VGU camera pair on the sensor head for 2 seconds: left front, left back, right front, right back, ' +
+      text: 'Hold the pinch on each VGU camera pair on the sensor head for 1 second: left front, left back, right front, right back, ' +
         'and the pair on top facing up — 10 cameras in all. Clean if necessary.',
       setup: function () {
         const defs = [
@@ -2321,7 +2378,7 @@ function buildSteps() {
         'off, unplug the battery pigtail from the charger, and plug it into the GT10 pigtail. From an ' +
         'Auto-Charge unit, never disconnect manually unless the light stack shows red (error) — contact ' +
         'a supervisor. Never open the Control Box — high voltage.',
-      text: 'Hold the pinch on the battery indicator at the top of the GOI panel for 2 seconds — or simply tap it — to check the charge before placing ' +
+      text: 'Hold the pinch on the battery indicator at the top of the GOI panel for 1 second — or simply tap it — to check the charge before placing ' +
         'the GT10 in service.',
       setup: function () {
         const t = panelTarget(0.60, 0.80, 0.075, 0.13, 0.10);
@@ -2337,7 +2394,7 @@ function buildSteps() {
     {
       title: 'Turn the power key switch to ON',
       noteBefore: 'Automatic features and all obstruction and safety fields are disabled in manual mode.',
-      text: 'Hold the pinch on the key switch on the panel for 2 seconds — it turns to the right, into the ON position.',
+      text: 'Hold the pinch on the key switch on the panel for 1 second — it turns to the right, into the ON position.',
       setup: function () {
         const t = meshTarget('KeySwitch', 0.05);
         t.clip = 'fb-05-1';
@@ -2362,7 +2419,7 @@ function buildSteps() {
     {
       title: 'Wait for the system to initialize',
       text: 'Watch the GOI screen. Initialization is complete when the Manual Mode / Main Menu screen ' +
-        'is displayed — then hold the pinch on the screen for 2 seconds, or tap the screen.',
+        'is displayed — then hold the pinch on the screen for 1 second, or tap the screen.',
       setup: function () {
         this.ready = false; this.bootT = 0;
         goi.screen = 'boot'; goi.bootP = 0; drawScreen();
@@ -2390,7 +2447,7 @@ function buildSteps() {
     /* 7 — Battery level on the GOI */
     {
       title: 'Check the battery level on the GOI',
-      text: 'On the panel, press the Option key under the Battery Level tab (the soft key row under the screen) — hold the pinch on it for 2 seconds, or tap it.',
+      text: 'On the panel, press the Option key under the Battery Level tab (the soft key row under the screen) — hold the pinch on it for 1 second, or tap it.',
       setup: function () {
         const t = panelTarget(0.30, 0.42, 0.07, 0.13, 0.08);
         t.clip = 'fb-07-1';
@@ -2412,8 +2469,8 @@ function buildSteps() {
     /* 8 — Horn + steering wheel */
     {
       title: 'Test the horn and the steering wheel',
-      text: 'Hold the pinch on the horn button on the console, beside the steering wheel, for 2 seconds. Then hold the pinch ' +
-        'on the steering wheel itself for 2 seconds to confirm it is free to move.',
+      text: 'Hold the pinch on the horn button on the console, beside the steering wheel, for 1 second. Then hold the pinch ' +
+        'on the steering wheel itself for 1 second to confirm it is free to move.',
       setup: function () {
         if (wheelSpin) wheelSpin.rotation.z = 0;
         const horn = meshTarget('HornButton', 0.05);
@@ -2453,9 +2510,9 @@ function buildSteps() {
       },
       cardText: function () {
         return this.phase9 === 'press'
-          ? 'Press the red e-stop button on the panel in — hold the pinch on it for 2 seconds.'
+          ? 'Press the red e-stop button on the panel in — hold the pinch on it for 1 second.'
           : 'E-stop is ACTIVATED (GOI icon red) — the GT10 must not move. Now rotate the e-stop ' +
-            'clockwise and pull to clear it: hold the pinch on it for 2 seconds once more.';
+            'clockwise and pull to clear it: hold the pinch on it for 1 second once more.';
       },
       onTarget: function (t) {
         if (S.busy) return;
@@ -2494,7 +2551,7 @@ function buildSteps() {
     /* 10 — Station marker alignment */
     {
       title: 'Align with the station marker',
-      text: 'Step onto the green station marker beside the GT10, then hold the pinch on it for 2 seconds. The marker aligns with the ' +
+      text: 'Step onto the green station marker beside the GT10, then hold the pinch on it for 1 second. The marker aligns with the ' +
         'battery wall and the edge of the frame on the right side — the GT10 must be within ±3 inches ' +
         'of the marker when beginning a route.',
       setup: function () {
@@ -2527,8 +2584,8 @@ function buildSteps() {
       },
       cardText: function () {
         return this.phase11 === 'option'
-          ? 'On the GOI keypad, hold the pinch on “1” for 2 seconds — or tap it — to select option 1 (Start Route).'
-          : 'The green Start button is lit. Hold the pinch on it for 2 seconds to home the steering.';
+          ? 'On the GOI keypad, hold the pinch on “1” for 1 second — or tap it — to select option 1 (Start Route).'
+          : 'The green Start button is lit. Hold the pinch on it for 1 second to home the steering.';
       },
       onTarget: function (t) {
         if (S.busy) return;
@@ -2693,6 +2750,11 @@ window.__training = {
       : t.center.clone();
     const p = c.clone().project(camera);
     return { kind: t.kind, name: t.name || null, center: [c.x, c.y, c.z], ndc: [p.x, p.y] };
+  },
+  ballInfo: function () {
+    if (!pinchBallState.target) return { visible: false };
+    const bp = pinchBallState.pos.clone().project(camera);
+    return { visible: true, pos: [pinchBallState.pos.x, pinchBallState.pos.y, pinchBallState.pos.z], ndc: [bp.x, bp.y] };
   },
   clickAt: function (nx, ny) {   // same activation path as a desktop mouse click
     raycaster.setFromCamera(new THREE.Vector2(nx, ny), camera);
@@ -2867,7 +2929,8 @@ renderer.setAnimationLoop(function (time, frame) {
 
   stepTweens(dt);
   if (S.step && S.phase === 'action' && S.step.update) S.step.update(dt);
-  updateHold(dt);   // the 2-second pinch-hold (progress resets on release / drift-off)
+  updatePinchBall(dt, t);   // floating pinch ball for the floor-ring steps (Dec 17)
+  updateHold(dt);   // the 1-second pinch-hold (progress resets on release / drift-off)
 
   /* light stack behaviours */
   if (stackMode === 'cycle') {
