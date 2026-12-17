@@ -532,11 +532,18 @@ const camHousingMat = new THREE.MeshStandardMaterial({ color: 0x14171b, roughnes
 
 function buildVehicleGear() {
   /* ---- the five VGU camera pairs on the sensor head (step 3 targets) ----
-     The head is a portal frame, not a solid block (verified by raycast):
-     its side panels exist only around z 1.78..2.05 in the y band
-     -0.74..-0.44, and the top is solid at z 2.11. The pods are mounted on
-     those real surfaces — front pair high on the frame, back pair lower —
-     and the step's inspection points sit on the pods. */
+     The head is a portal frame, not a solid block (verified by raycast).
+     Dec 16 fix (Rodrigo: "some of the cameras are hidden", the rear one
+     too high): the first placement sank the left-back pod inside the left
+     panel (its face is at x -0.414 in that band) and the right-front pod
+     inside the right panel (face x 0.221), and both back pods sat up at
+     z 1.80, out of sight for a trainee standing behind the vehicle. Now:
+     the front pairs sit proud on the side panels (faces x -0.368 / +0.221
+     at z 1.94), the back pairs moved DOWN to eye level (z 1.52) on the
+     head's rear faces (left face y -0.665 at x -0.36, right column face
+     y -0.752 at x 0.15) with lenses facing rearward, and the top pair
+     stays on the solid top (z 2.11). The step's inspection points sit on
+     the pods' lenses. */
   function pod(cx, cy, cz, facing) {
     const grp = new THREE.Group();
     grp.position.set(cx, cy, cz);
@@ -551,16 +558,17 @@ function buildVehicleGear() {
       if (facing === '-x') { lens.rotation.z = Math.PI / 2; lens.position.set(-0.028, off, 0); }
       else if (facing === '+x') { lens.rotation.z = Math.PI / 2; lens.position.set(0.028, off, 0); }
       else if (facing === '+z') { lens.rotation.x = Math.PI / 2; lens.position.set(off, 0, 0.028); }
+      else if (facing === '-y') { lens.rotation.x = Math.PI / 2; lens.position.set(off, -0.028, 0); }
       else { lens.rotation.x = Math.PI / 2; lens.position.set(off, 0.028, 0); }
       grp.add(lens);
     });
     tugRoot.add(grp);
     return grp;
   }
-  pod(-0.372, -0.70, 1.94, '-x');   // left-front pair
-  pod(-0.330, -0.50, 1.80, '-x');   // left-back pair
-  pod( 0.175, -0.70, 1.94, '+x');   // right-front pair
-  pod( 0.175, -0.50, 1.80, '+x');   // right-back pair
+  pod(-0.385, -0.70, 1.94, '-x');   // left-front pair
+  pod(-0.360, -0.678, 1.52, '-y');  // left-back pair: low on the rear face, facing back
+  pod( 0.240, -0.70, 1.94, '+x');   // right-front pair
+  pod( 0.150, -0.765, 1.52, '-y');  // right-back pair: low on the rear face, facing back
   pod(-0.09, -0.58, 2.125, '+z');   // top pair, facing up
 
   /* ---- obstruction sensor windows (step 2 visuals): dark strips low on
@@ -889,15 +897,13 @@ function drawCard(o) {
 const raycaster = new THREE.Raycaster();
 const pointers = [];   // {kind:'hand'|'ctrl', idx, tip:Object3D|null, pinch:bool, select:bool}
 const ctrlObjs = [], handObjs = [];
-const tipGeo = new THREE.SphereGeometry(0.011, 12, 10);
-const tipMat = new THREE.MeshBasicMaterial({ color: 0x2f9df6 });
 for (let i = 0; i < 2; i++) {
   const c = renderer.xr.getController(i);
-  const ray = new THREE.Line(
-    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -1.4)]),
-    new THREE.LineBasicMaterial({ color: 0x2f9df6, transparent: true, opacity: 0.35 }));
-  c.add(ray);
-  const tip = new THREE.Mesh(tipGeo, tipMat); c.add(tip);
+  // Dec 16 (Rodrigo): the blue guide ray and the blue tip dot that used
+  // to ride on each controller/hand are removed — once the hands
+  // themselves are visible, the guides are not needed. The pointer
+  // objects, their select/squeeze events and all hand interactions
+  // (pinch, hold clock, fist pull/twist) are unchanged.
   rig.add(c); ctrlObjs.push(c);
   const P = { kind: 'ctrl', idx: i, obj: c, pinch: false, select: false };
   pointers.push(P);
@@ -1664,6 +1670,21 @@ function stopClip() {
 }
 function stepClipName(i) { return 'step-' + String(i + 1).padStart(2, '0'); }
 function noteClipName(i) { return 'note-' + String(i + 1).padStart(2, '0'); }
+/* Dec 16 (Rodrigo): when a NOTE appears, the note's own clip plays
+   first, then the instruction clip ('note-continue': "Pinch and hold
+   anywhere to continue.") — trainees did not know a note needs an
+   acknowledgement at all. The guide plays one clip at a time, so the
+   instruction is chained on the note clip's 'ended' event. */
+function playNoteClip(i) {
+  playClip(noteClipName(i));
+  const a = voice.cur;
+  if (!a) return;
+  const h = function () {
+    a.removeEventListener('ended', h);
+    if ((S.phase === 'noteBefore' || S.phase === 'noteAfter') && !voice.muted) playClip('note-continue');
+  };
+  a.addEventListener('ended', h);
+}
 function currentVoiceClip() {
   if (S.phase === 'done') return 'complete';
   if (!S.step) return null;
@@ -1725,7 +1746,7 @@ function refreshCard(extra) {
     feedback: S.feedback || '',
     check: !!S.feedback && !note,
     footer: doneAll ? 'Hold a pinch on this card to run the module again.' :
-      (note ? 'Hold a pinch on this card to continue.' : 'Do the action on the tugger to continue.'),
+      (note ? 'Pinch and hold anywhere to continue.' : 'Do the action on the tugger to continue.'),
   };
   if (extra) Object.assign(o, extra);
   drawCard(o);
@@ -1748,7 +1769,7 @@ function startStep(i) {
   if (S.step.setup) S.step.setup();
   S.phase = S.step.noteBefore ? 'noteBefore' : 'action';
   refreshCard();
-  playClip(S.phase === 'noteBefore' ? noteClipName(i) : stepClipName(i));
+  if (S.phase === 'noteBefore') playNoteClip(i); else playClip(stepClipName(i));
 }
 function completeStep() {
   const st = S.step;
@@ -1756,7 +1777,7 @@ function completeStep() {
   if (st.noteAfter && S.phase !== 'noteAfter') {
     S.phase = 'noteAfter';
     refreshCard();
-    playClip(noteClipName(S.idx));
+    playNoteClip(S.idx);
     return;
   }
   if (S.idx >= STEPS.length - 1) {
@@ -1995,7 +2016,7 @@ function endHold() {
 function fireHold() {
   const kind = hold.kind, t = hold.target, P = hold.P;
   endHold();
-  if (kind === 'card') {
+  if (kind === 'card' || kind === 'note') {
     if (S.phase === 'done') { restartModule(); return; }
     if (S.phase === 'noteBefore') { S.phase = 'action'; refreshCard(); playClip(stepClipName(S.idx)); }
     else completeStep();
@@ -2017,6 +2038,8 @@ function updateHold(dt) {
   if (hold.kind === 'card') {
     const ca = cardAim(_ho, _hd, hasRay, tip);
     if (ca) aim = ca.point;
+  } else if (hold.kind === 'note') {
+    aim = tip || hold.aim;   // anywhere counts: the clock rides the pinch
   } else {
     const t = hold.target;
     if (!t || t.done || currentTarget() !== t) { endHold(); return; }
@@ -2061,14 +2084,25 @@ function pressStart(P) {
   cardPress.P = P; cardPress.zone = ca ? ca.zone : null; cardPress.t0 = performance.now();
   panelPress.P = null; panelPress.target = null;
   if (hold.active) return;
-  if (S.phase === 'noteBefore' || S.phase === 'noteAfter' || S.phase === 'done') {
+  if (S.phase === 'noteBefore' || S.phase === 'noteAfter') {
+    // Dec 16 (Rodrigo): trainees did not realise a NOTE had to be
+    // acknowledged on the card itself — a 2 s pinch-hold ANYWHERE now
+    // dismisses it, the clock riding the pinch point. Tapping or
+    // holding on the card itself still works too.
+    let aim = tip || null;
+    if (!aim && hasRay) aim = _ho.clone().addScaledVector(_hd, 0.8);
+    if (!aim) aim = cardMesh.position.clone();
+    beginHold(P, 'note', null, aim);
+    return;
+  }
+  if (S.phase === 'done') {
     if (ca) beginHold(P, 'card', null, ca.point);
     return;
   }
   const st = S.step;
   if (st && st.customActivate && st.customActivate(P, _ho, _hd, tip)) return;   // the drags grab here
   const t = currentTarget();
-  if (t && t.id !== 'steer') {   // the steering target completes by dragging, never by a hold
+  if (t) {   // (the steering wheel was drag-only and excluded here until Dec 16; it now completes by hold like every other target)
     const aim = aimHit(t, _ho, _hd, hasRay, tip);
     if (aim) {
       if (t.kind === 'panel') { panelPress.P = P; panelPress.target = t; panelPress.t0 = performance.now(); }
@@ -2265,10 +2299,10 @@ function buildSteps() {
         'and the pair on top facing up — 10 cameras in all. Clean if necessary.',
       setup: function () {
         const defs = [
-          { p: [-0.385, -0.70, 1.94], fb: 'Left-front camera pair — inspected.', clip: 'fb-03-1' },
-          { p: [-0.345, -0.50, 1.80], fb: 'Left-back camera pair — inspected.', clip: 'fb-03-2' },
-          { p: [0.19, -0.70, 1.94], fb: 'Right-front camera pair — inspected.', clip: 'fb-03-3' },
-          { p: [0.19, -0.50, 1.80], fb: 'Right-back camera pair — inspected.', clip: 'fb-03-4' },
+          { p: [-0.41, -0.70, 1.94], fb: 'Left-front camera pair — inspected.', clip: 'fb-03-1' },
+          { p: [-0.36, -0.70, 1.52], fb: 'Left-back camera pair — inspected.', clip: 'fb-03-2' },
+          { p: [0.265, -0.70, 1.94], fb: 'Right-front camera pair — inspected.', clip: 'fb-03-3' },
+          { p: [0.15, -0.79, 1.52], fb: 'Right-back camera pair — inspected.', clip: 'fb-03-4' },
           { p: [-0.09, -0.58, 2.14], fb: 'All 10 VGU camera lenses inspected.', clip: 'fb-03-5' },
         ];
         activeTargets = defs.map(function (d) {
@@ -2378,78 +2412,31 @@ function buildSteps() {
     /* 8 — Horn + steering wheel */
     {
       title: 'Test the horn and the steering wheel',
-      text: 'Hold the pinch on the horn button on the console, beside the steering wheel, for 2 seconds. Then grab the steering wheel ' +
-        'and turn it left and right to confirm free movement.',
+      text: 'Hold the pinch on the horn button on the console, beside the steering wheel, for 2 seconds. Then hold the pinch ' +
+        'on the steering wheel itself for 2 seconds to confirm it is free to move.',
       setup: function () {
-        this.grab = null; this.mgrab = null;
-        this.angle = 0; this.minA = 0; this.maxA = 0;
+        if (wheelSpin) wheelSpin.rotation.z = 0;
         const horn = meshTarget('HornButton', 0.05);
         horn.fb = 'Horn works.';
         horn.clip = 'fb-08-1';
         const steer = meshTarget('SteeringWheel', 0.04);
         steer.id = 'steer';
+        steer.fb = 'Steering wheel checked.';
         steer.clip = 'fb-08-2';
         activeTargets = [horn, steer];
       },
-      // dragging the wheel turns it on its axis; the step completes once
-      // the wheel has travelled both ways past ±0.5 rad
-      turnWheel: function (dA) {
-        this.angle += dA;
-        if (wheelSpin) wheelSpin.rotation.z = this.angle;
-        this.minA = Math.min(this.minA, this.angle);
-        this.maxA = Math.max(this.maxA, this.angle);
-        const steer = activeTargets[1];
-        if (steer && !steer.done && this.minA < -0.5 && this.maxA > 0.5) {
-          this.grab = null; this.mgrab = null;
-          finishTarget(steer, 'Steering moves freely, left and right.');
-        }
+      // Dec 16 (Rodrigo): dragging the wheel was too hard to turn in VR,
+      // so the wheel completes by the same 2 s pinch-hold as the horn.
+      // As feedback, when the hold completes the wheel gives a small
+      // left-right wiggle by itself (started in onTarget via tween).
+      startWheelWiggle: function () {
+        if (!wheelSpin) return;
+        tween(1.5, function (k) {
+          wheelSpin.rotation.z = 0.55 * Math.sin(k * Math.PI * 3) * (1 - k);
+        }, function () { wheelSpin.rotation.z = 0; });
       },
-      customActivate: function (P, origin, dir, tip) {
-        const steer = activeTargets[1];
-        if (steer.done) return false;
-        const horn = activeTargets[0];
-        if (!horn.done && ((dir && targetHitByRay(horn, origin, dir)) || targetHitByTip(horn, tip))) return false;
-        const hit = (dir && targetHitByRay(steer, origin, dir)) || targetHitByTip(steer, tip);
-        if (hit) {
-          const tp = pointerTip(P, new THREE.Vector3());
-          if (tp) { this.grab = { P: P, x0: tp.x }; }
-          return true;
-        }
-        return false;
-      },
-      update: function () {
-        const steer = activeTargets[1];
-        if (this.grab && !steer.done) {
-          const P = this.grab.P;
-          if (!pointerHeld(P)) { this.grab = null; }
-          else {
-            const tp = pointerTip(P, _v1);
-            if (tp) {
-              const dx = tp.x - this.grab.x0;
-              this.grab.x0 = tp.x;
-              if (dx) this.turnWheel(dx * 2.4);
-            }
-          }
-        }
-      },
-      mouseDown: function (e) {
-        const steer = activeTargets[1];
-        if (steer.done) return;
-        mouseRay(e, mousePtr);
-        if (targetHitByRay(steer, mousePtr._origin, mousePtr._dir)) {
-          this.mgrab = { x0: e.clientX };
-        }
-      },
-      mouseMove: function (e) {
-        if (!this.mgrab) return false;
-        const dx = e.clientX - this.mgrab.x0;
-        this.mgrab.x0 = e.clientX;
-        if (dx) this.turnWheel(dx * 0.012);
-        return true;
-      },
-      mouseUp: function () { this.mgrab = null; },
       onTarget: function (t) {
-        if (t.id === 'steer') return;   // steering completes via grab/drag, not a tap
+        if (t.id === 'steer') { this.startWheelWiggle(); finishTarget(t, t.fb); return; }
         hornSound();
         finishTarget(t, t.fb);
       },
