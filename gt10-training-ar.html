@@ -1,0 +1,3075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Seegrid GT10 — Operator Training · Module 1: Pre-Operation + Start-Up</title>
+<style>
+  html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#eef3f8;
+    font-family: "Segoe UI", Arial, Helvetica, sans-serif; color:#12395c; }
+  #app { position:fixed; inset:0; }
+  canvas { display:block; }
+
+  /* ---------- start card ---------- */
+  #card { position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+    background:rgba(238,243,248,.55); z-index:20; }
+  #card .box { background:#ffffff; border:1px solid #bcd6ee; border-radius:14px;
+    box-shadow:0 12px 40px rgba(18,57,92,.25); max-width:540px; width:calc(100% - 40px);
+    padding:26px 30px 22px; }
+  #card h1 { margin:0 0 6px; font-size:25px; color:#0d5aa6; letter-spacing:.2px; }
+  #card p.sub { margin:0 0 14px; font-size:15px; color:#33536e; }
+  #card ul { margin:0 0 18px; padding-left:18px; font-size:13.5px; line-height:1.55; color:#33536e; }
+  #card ul b { color:#0d5aa6; }
+  .btnrow { display:flex; gap:10px; flex-wrap:wrap; }
+  button { font:inherit; cursor:pointer; border-radius:8px; border:1px solid #0d5aa6;
+    background:#0d5aa6; color:#fff; padding:10px 18px; font-size:15px; }
+  button.secondary { background:#fff; color:#0d5aa6; }
+  button:disabled { opacity:.45; cursor:default; }
+  #vrNote { font-size:12.5px; color:#5a748c; margin-top:10px; min-height:16px; }
+
+  /* ---------- training HUD ---------- */
+  #hud { position:fixed; left:14px; top:14px; z-index:15; max-width:400px;
+    background:rgba(255,255,255,.94); border:1px solid #bcd6ee; border-radius:12px;
+    padding:12px 16px 10px; box-shadow:0 4px 16px rgba(18,57,92,.18); display:none; }
+  #hud .kicker { font-size:11px; font-weight:700; letter-spacing:1.2px; color:#0d5aa6; }
+  #hud h2 { margin:3px 0 5px; font-size:17px; color:#12395c; }
+  #hud p { margin:0 0 6px; font-size:13.5px; line-height:1.45; color:#33536e; }
+  #hud p.fb { color:#177245; font-weight:600; display:none; }
+  #hud .bar { height:6px; background:#dcebf7; border-radius:3px; overflow:hidden; margin-top:6px; }
+  #hud .bar i { display:block; height:100%; background:#0d5aa6; width:0%; transition:width .4s; }
+  #hud button.voicebtn { margin-top:8px; background:#e8f2fb; color:#0d5aa6; border:1px solid #9ec2e6;
+    padding:5px 10px; font-size:12.5px; border-radius:7px; }
+
+  /* ---------- go-to bar ---------- */
+  #goto { position:fixed; left:50%; bottom:14px; transform:translateX(-50%); z-index:15;
+    background:rgba(255,255,255,.92); border:1px solid #bcd6ee; border-radius:10px;
+    padding:7px 10px; display:flex; align-items:center; gap:8px;
+    box-shadow:0 4px 16px rgba(18,57,92,.18); font-size:13.5px; white-space:nowrap; }
+  #goto span { color:#33536e; }
+  #goto button { background:#e8f2fb; color:#0d5aa6; border:1px solid #9ec2e6;
+    padding:6px 12px; font-size:13.5px; }
+  #goto button.active { background:#0d5aa6; color:#fff; }
+  #goto button.vrbtn { background:#0d5aa6; color:#fff; border-color:#0d5aa6; }
+
+  /* ---------- touch joystick ---------- */
+  #joy { position:fixed; left:22px; bottom:70px; width:110px; height:110px; z-index:14;
+    border-radius:50%; background:rgba(255,255,255,.35); border:1px solid rgba(13,90,166,.5);
+    display:none; touch-action:none; }
+  #joyKnob { position:absolute; left:50%; top:50%; width:48px; height:48px; border-radius:50%;
+    background:rgba(13,90,166,.75); transform:translate(-50%,-50%); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<div id="card">
+  <div class="box">
+    <h1>GT10 Operator Training — Module 1</h1>
+    <p class="sub">Pre-Operation + Start-Up. You are guided one step at a time, and each
+      step is completed only when <b>you perform the action on the tugger</b> — walk to it,
+      touch it, press it, turn it.</p>
+    <ul>
+      <li><b>VR hands:</b> aim at the pulsing part and <b>hold a pinch for 1 second</b> — watch the
+          little clock fill. Grab and drag where a step asks for it.</li>
+      <li><b>VR hands:</b> close a fist and pull to drag the world; twist the fist to turn.</li>
+      <li><b>VR controllers:</b> point at the pulsing part and hold the trigger for 1 second.</li>
+      <li><b>AR (Quest 3):</b> with <b>Enter AR</b> the tugger appears on the real floor in front of
+          you — walk around it for real and perform every step the same way.</li>
+      <li><b>Panel steps:</b> when a step works on the GOI panel, a quick <b>tap</b> on the highlighted
+          item works too — the 1-second hold stays as the fallback.</li>
+      <li><b>Desktop:</b> W A S D to walk, drag to look, <b>press and hold</b> the mouse on the pulsing part for 1 second.</li>
+      <li><b>Voice guide:</b> every step is spoken aloud. Tap the speaker icon on the instruction
+          card to mute it; tap the card's title to hear the step again.</li>
+      <li><b>Viewpoints:</b> keys 1–3 or the “Go to:” bar below. In VR, B = next viewpoint, A = previous;
+          the right thumbstick starts off — click it to enable turning.</li>
+    </ul>
+    <div class="btnrow">
+      <button id="startBtn">Start training</button>
+      <button id="vrBtnCard" class="secondary" disabled>Enter VR</button>
+      <button id="arBtnCard" class="secondary" style="display:none">Enter AR</button>
+    </div>
+    <div id="vrNote"></div>
+    <div id="modelError" style="display:none; margin-top:8px; font-size:13px; color:#b03030;">The GT10 model (work-lab-tugger/lab-tugger.obj) could not be loaded. Check your connection and reload the page.</div>
+  </div>
+</div>
+
+<div id="hud">
+  <div class="kicker" id="hudKicker">MODULE 1 · STEP 1 OF 13</div>
+  <h2 id="hudTitle">…</h2>
+  <p id="hudText">Loading the GT10…</p>
+  <p class="fb" id="hudFb"></p>
+  <div class="bar"><i id="hudBar"></i></div>
+  <button id="voiceBtn" class="voicebtn">🔊 Voice on</button>
+</div>
+
+<div id="goto">
+  <span>Go to:</span>
+  <button data-vp="0" class="active">1 · Beside the GT10</button>
+  <button data-vp="1">2 · Operator station</button>
+  <button data-vp="2">3 · Overview</button>
+  <button id="vrBtnBar" class="vrbtn" style="display:none">Enter VR</button>
+  <button id="arBtnBar" class="vrbtn" style="display:none">Enter AR</button>
+</div>
+
+<div id="joy"><div id="joyKnob"></div></div>
+
+<script type="importmap">
+{ "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+} }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+import { MTLLoader } from 'three/addons/loaders/MTLLoader.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+/* ================= renderer / scene (scaffold from gt10-vr.html) ================= */
+const app = document.getElementById('app');
+const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });   // alpha:true lets an immersive-ar session show the real room through the cleared frame
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.xr.enabled = true;
+app.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xeef3f8);
+scene.fog = new THREE.Fog(0xeef3f8, 26, 62);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+
+scene.add(new THREE.HemisphereLight(0xdfeaf5, 0x8a97a3, 0.55));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+sun.position.set(7, 11, 5);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -11; sun.shadow.camera.right = 11;
+sun.shadow.camera.top = 11; sun.shadow.camera.bottom = -11;
+sun.shadow.camera.near = 2; sun.shadow.camera.far = 30;
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0xcfe4f7, 0.35);
+fill.position.set(-6, 5, -7);
+scene.add(fill);
+
+/* ================= material helpers / floor / props ================= */
+function std(color, roughness, metalness, extra) {
+  return new THREE.MeshStandardMaterial(Object.assign(
+    { color, roughness, metalness, envMapIntensity: 0.55 }, extra || {}));
+}
+const MAT = {
+  blackPlas : std(0x17191c, 0.55, 0.10),
+  darkMetal : std(0x24282c, 0.42, 0.45),
+  steel     : std(0x9aa2a8, 0.35, 0.85),
+  tire      : std(0x0b0b0c, 0.92, 0.00),
+  cardboard : std(0xb08954, 0.95, 0.00),
+  wood      : std(0xa97e4f, 0.90, 0.00),
+  rackBeam  : std(0xe8762c, 0.50, 0.20),
+  rackPost  : std(0x3a5a78, 0.50, 0.30),
+  cartFrame : std(0x4a5560, 0.45, 0.50),
+};
+function part(geo, mat, x, y, z, parent) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.castShadow = true; m.receiveShadow = true;
+  (parent || scene).add(m);
+  return m;
+}
+function floorTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#dde3e8'; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 5200; i++) {
+    const v = 205 + Math.random() * 45;
+    g.fillStyle = 'rgba(' + v + ',' + (v + 3) + ',' + (v + 6) + ',' + (0.16 + Math.random() * 0.2) + ')';
+    g.fillRect(Math.random() * 512, Math.random() * 512, 2.2, 2.2);
+  }
+  g.strokeStyle = 'rgba(105,118,128,0.55)'; g.lineWidth = 2;
+  g.strokeRect(1, 1, 510, 510);
+  g.strokeStyle = 'rgba(105,118,128,0.30)'; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(256, 0); g.lineTo(256, 512); g.moveTo(0, 256); g.lineTo(512, 256); g.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(14, 14);
+  t.anisotropy = 8;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(56, 56),
+  new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: 0.82, metalness: 0.0, envMapIntensity: 0.35 }));
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
+/* AR mode (see enterAR) hides the virtual room — the floor and every piece of
+   warehouse dressing registered here — so the trainee sees the real floor. */
+const arRoomProps = [floor];
+
+function makePallet() {
+  const p = new THREE.Group();
+  for (let i = 0; i < 5; i++) part(new THREE.BoxGeometry(1.1, 0.022, 0.13), MAT.wood, 0, 0.135, -0.48 + i * 0.24, p);
+  [-0.48, 0, 0.48].forEach(function (x) { part(new THREE.BoxGeometry(0.10, 0.095, 1.05), MAT.wood, x, 0.06, 0, p); });
+  return p;
+}
+function crate(w, h, d, x, y, z, parent, ry) {
+  const m = part(new THREE.BoxGeometry(w, h, d), MAT.cardboard, x, y, z, parent);
+  if (ry) m.rotation.y = ry;
+  return m;
+}
+const pallet1 = makePallet(); pallet1.position.set(2.6, 0, -2.1); pallet1.rotation.y = 0.4; scene.add(pallet1);
+arRoomProps.push(pallet1);
+arRoomProps.push(crate(0.62, 0.5, 0.62, 2.55, 0.40, -2.05, scene, 0.4));
+arRoomProps.push(crate(0.5, 0.38, 0.5, 2.65, 0.84, -2.15, scene, 0.15));
+for (let i = 0; i < 3; i++) {
+  const p = makePallet(); p.position.set(-3.1, i * 0.15, 2.3); p.rotation.y = 0.08 * i; scene.add(p);
+  arRoomProps.push(p);
+}
+const rack = new THREE.Group(); scene.add(rack);
+[-2.8, 2.8].forEach(function (z) {
+  [-4.6, -3.8].forEach(function (x) { part(new THREE.BoxGeometry(0.12, 3.2, 0.12), MAT.rackPost, x, 1.6, z, rack); });
+});
+[0.5, 1.6, 2.7].forEach(function (y) {
+  [-4.6, -3.8].forEach(function (x) { part(new THREE.BoxGeometry(0.09, 0.13, 5.7), MAT.rackBeam, x, y, 0, rack); });
+});
+const rackPallet1 = makePallet(); rackPallet1.position.set(-4.2, 0.565, -1.2); scene.add(rackPallet1);
+arRoomProps.push(rack, rackPallet1);
+arRoomProps.push(crate(0.7, 0.55, 0.7, -4.2, 0.99, -1.2, scene));
+
+/* ================= player rig & viewpoints ================= */
+const rig = new THREE.Group(); scene.add(rig);
+const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.05, 200);
+camera.position.set(0, 1.65, 0);
+camera.rotation.order = 'YXZ';
+rig.add(camera);
+const player = { yaw: 0, pitch: 0 };
+const EYE = 1.65;
+
+const VIEWPOINTS = [
+  { name: 'Beside the GT10',   pos: [2.6, 0, 0.9],     target: [0, 0.75, 0] },
+  { name: 'Operator station',  pos: [0.145, 0, 0.30], target: [0.145, 1.30, -0.326] },
+  { name: 'Overview',          pos: [5.2, 4.2, 6.0],   target: [0, 0.40, -0.6] },
+];
+let currentViewpoint = 0;
+const vpButtons = Array.prototype.slice.call(document.querySelectorAll('#goto button[data-vp]'));
+function goToViewpoint(i) {
+  currentViewpoint = i;
+  const v = VIEWPOINTS[i];
+  rig.position.set(v.pos[0], v.pos[1], v.pos[2]);
+  const dx = v.target[0] - v.pos[0], dz = v.target[2] - v.pos[2];
+  const dy = v.target[1] - (v.pos[1] + EYE);
+  player.yaw = Math.atan2(-dx, -dz);
+  player.pitch = Math.atan2(dy, Math.sqrt(dx * dx + dz * dz));
+  vpButtons.forEach(function (b, j) { b.classList.toggle('active', j === i); });
+}
+window.__gt10view = goToViewpoint;
+goToViewpoint(0);
+vpButtons.forEach(function (b) {
+  b.addEventListener('click', function () { goToViewpoint(Number(b.getAttribute('data-vp'))); });
+});
+
+/* ================= desktop controls ================= */
+const keys = {};
+window.addEventListener('keydown', function (e) {
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].indexOf(e.key) >= 0) e.preventDefault();
+  keys[e.code] = true;
+  if (e.code === 'Digit1') goToViewpoint(0);
+  if (e.code === 'Digit2') goToViewpoint(1);
+  if (e.code === 'Digit3') goToViewpoint(2);
+});
+window.addEventListener('keyup', function (e) { keys[e.code] = false; });
+window.addEventListener('blur', function () { for (const k in keys) keys[k] = false; });
+
+function desktopMove(dt) {
+  let mx = 0, mz = 0;
+  if (keys['KeyW'] || keys['ArrowUp']) mz += 1;
+  if (keys['KeyS'] || keys['ArrowDown']) mz -= 1;
+  if (keys['KeyA']) mx -= 1;
+  if (keys['KeyD']) mx += 1;
+  if (keys['ArrowLeft']) player.yaw += 1.9 * dt;
+  if (keys['ArrowRight']) player.yaw -= 1.9 * dt;
+  mx += joyVec.x; mz += joyVec.y;
+  const len = Math.sqrt(mx * mx + mz * mz);
+  if (len < 0.02) return;
+  if (len > 1) { mx /= len; mz /= len; }
+  const sp = (keys['ShiftLeft'] || keys['ShiftRight']) ? 4.2 : 2.3;
+  const sin = Math.sin(player.yaw), cos = Math.cos(player.yaw);
+  rig.position.x += ((-sin) * mz + cos * mx) * sp * dt;
+  rig.position.z += ((-cos) * mz + (-sin) * mx) * sp * dt;
+}
+
+/* ================= touch joystick + look ================= */
+const joyVec = { x: 0, y: 0 };
+const joyEl = document.getElementById('joy');
+const knobEl = document.getElementById('joyKnob');
+if ('ontouchstart' in window) joyEl.style.display = 'block';
+let joyId = null;
+joyEl.addEventListener('touchstart', function (e) {
+  const t = e.changedTouches[0]; joyId = t.identifier; e.preventDefault();
+}, { passive: false });
+window.addEventListener('touchmove', function (e) {
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    const t = e.changedTouches[i];
+    if (t.identifier === joyId) {
+      const r = joyEl.getBoundingClientRect();
+      let dx = t.clientX - (r.left + r.width / 2), dy = t.clientY - (r.top + r.height / 2);
+      const max = r.width / 2, len = Math.sqrt(dx * dx + dy * dy);
+      if (len > max) { dx = dx / len * max; dy = dy / len * max; }
+      knobEl.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px))';
+      joyVec.x = dx / max; joyVec.y = -dy / max;
+    } else if (lookTouch && t.identifier === lookTouch.id) {
+      player.yaw -= (t.clientX - lookTouch.x) * 0.005;
+      player.pitch -= (t.clientY - lookTouch.y) * 0.005;
+      player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch));
+      lookTouch = { id: t.identifier, x: t.clientX, y: t.clientY };
+    }
+  }
+}, { passive: true });
+window.addEventListener('touchend', function (e) {
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    const t = e.changedTouches[i];
+    if (t.identifier === joyId) {
+      joyId = null; joyVec.x = 0; joyVec.y = 0;
+      knobEl.style.transform = 'translate(-50%,-50%)';
+    }
+    if (lookTouch && t.identifier === lookTouch.id) lookTouch = null;
+  }
+});
+let lookTouch = null;
+renderer.domElement.addEventListener('touchstart', function (e) {
+  const t = e.changedTouches[0];
+  lookTouch = { id: t.identifier, x: t.clientX, y: t.clientY };
+}, { passive: true });
+
+/* ================= the Lab tugger (OBJ, Z-up) =================
+   Extracted from the Dec_16 Gravity Sketch export. Named groups are the
+   interactive targets: KeySwitch, EStop_Button, GreenButton, Panel_Face,
+   Sensor_Head, lidar groups, Console, Hitch… No procedural panel is added —
+   this model carries the real panel with the panel-face.png texture. */
+const tug = new THREE.Group();
+scene.add(tug);
+const PARTS = {};            // name -> mesh
+let tugRoot = null;          // loaded OBJ root (rotation.x = -PI/2 applied)
+let modelReady = false;
+
+const MODEL_BASE = 'work-lab-tugger/';
+new MTLLoader().setPath(MODEL_BASE).load('lab-tugger.mtl', function (mtl) {
+  mtl.preload();
+  new OBJLoader().setMaterials(mtl).setPath(MODEL_BASE).load('lab-tugger.obj', function (obj) {
+    obj.rotation.x = -Math.PI / 2;   // Z-up -> Y-up (as in work-lab-tugger/viewer.html)
+    obj.traverse(function (o) {
+      if (o.isMesh) {
+        o.castShadow = true; o.receiveShadow = true;
+        if (o.name) PARTS[o.name] = o;
+      }
+    });
+    tug.add(obj);
+    tugRoot = obj;
+    tug.updateMatrixWorld(true);
+    buildPanelGear();
+    buildSteps();
+    modelReady = true;
+    startStep(0);
+    window.__ready = true;
+  }, undefined, modelFail);
+}, undefined, modelFail);
+function modelFail(err) {
+  console.error('Lab tugger failed to load:', err);
+  window.__error = 'model load failed';
+  const note = document.getElementById('modelError');
+  if (note) note.style.display = 'block';
+  document.getElementById('card').style.display = 'flex';
+}
+
+/* ================= panel frame, GOI screen overlay, hotspots =================
+   Panel_Face is a single textured quad; its UVs map panel-face.png 0..1.
+   We rebuild its frame from the geometry so screen regions (soft keys,
+   keypad, status icons) become precise tap targets via (u, v). */
+const panel = { ok: false, c00: null, c10: null, c01: null, c11: null, normal: null, uMin: 0, uMax: 1, vMin: 0, vMax: 1 };
+function panelPos(u, v, lift) {
+  // bilinear point on the panel face, in tugRoot local space; lift = metres along the normal
+  const p = new THREE.Vector3();
+  const a = panel.c00.clone().lerp(panel.c10, u), b = panel.c01.clone().lerp(panel.c11, u);
+  p.copy(a.lerp(b, v));
+  if (lift) p.addScaledVector(panel.normal, lift);
+  return p;
+}
+let screenMesh = null;
+const screenCanvas = document.createElement('canvas');
+screenCanvas.width = 512; screenCanvas.height = 400;
+const screenTex = new THREE.CanvasTexture(screenCanvas);
+screenTex.colorSpace = THREE.SRGBColorSpace; screenTex.anisotropy = 8;
+
+const goi = { screen: 'off', estop: null, wifi: false, fleet: false, battery: 82 };
+function drawScreen() {
+  const g = screenCanvas.getContext('2d');
+  const W = 512, H = 400;
+  g.fillStyle = '#04070a'; g.fillRect(0, 0, W, H);
+  if (goi.screen === 'off') {
+    const gr = g.createLinearGradient(0, 0, W, H);
+    gr.addColorStop(0, 'rgba(80,110,140,0.10)'); gr.addColorStop(1, 'rgba(80,110,140,0.03)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  } else {
+    g.fillStyle = '#0a141d'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#123a56'; g.fillRect(0, 0, W, 52);
+    g.fillStyle = '#e8f2fa'; g.font = 'bold 24px Arial'; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.fillText('SEEGRID', 16, 27);
+    // battery icon, top right of the screen
+    g.strokeStyle = '#9fd0f2'; g.lineWidth = 3; g.strokeRect(W - 92, 13, 62, 26);
+    g.fillStyle = '#9fd0f2'; g.fillRect(W - 28, 20, 6, 12);
+    g.fillStyle = goi.battery >= 75 ? '#35c26e' : '#e0a52e';
+    g.fillRect(W - 89, 16, 56 * goi.battery / 100, 20);
+    g.fillStyle = '#e8f2fa'; g.font = 'bold 19px Arial'; g.textAlign = 'right';
+    g.fillText(goi.battery + '%', W - 104, 27);
+    g.textAlign = 'left';
+    if (goi.screen === 'boot') {
+      g.fillStyle = '#cfe6f7'; g.font = '26px Arial';
+      g.fillText('Initializing…', 26, 190);
+      g.strokeStyle = '#39617f'; g.strokeRect(26, 226, 300, 16);
+      g.fillStyle = '#1b9bd8'; g.fillRect(28, 228, 296 * (goi.bootP || 0), 12);
+    } else if (goi.screen === 'batteryWait') {
+      g.fillStyle = '#cfe6f7'; g.font = '26px Arial';
+      g.fillText('Battery Level', 26, 120);
+      g.font = '22px Arial'; g.fillText('Calculating…', 26, 170);
+    } else if (goi.screen === 'battery') {
+      g.fillStyle = '#cfe6f7'; g.font = '26px Arial';
+      g.fillText('Battery Level', 26, 110);
+      g.font = 'bold 64px Arial'; g.fillStyle = '#35c26e';
+      g.fillText(goi.battery + '%', 26, 185);
+      g.strokeStyle = '#39617f'; g.strokeRect(26, 232, 320, 22);
+      g.fillStyle = '#35c26e'; g.fillRect(28, 234, 316 * goi.battery / 100, 18);
+    } else if (goi.screen === 'aligning') {
+      g.fillStyle = '#cfe6f7'; g.font = '26px Arial';
+      g.fillText('Steering Aligning…', 26, 190);
+      g.font = '20px Arial'; g.fillStyle = '#8fb8d8';
+      g.fillText('Stand clear of the obstruction fields.', 26, 232);
+    } else if (goi.screen === 'aligned') {
+      g.fillStyle = '#35c26e'; g.font = 'bold 30px Arial';
+      g.fillText('✓ Steering Aligned', 26, 195);
+    } else { /* menu */
+      g.fillStyle = '#cfe6f7'; g.font = 'bold 24px Arial';
+      g.fillText('Main Menu', 26, 92);
+      g.font = '23px Arial';
+      g.fillText('1   Start Route', 40, 148);
+      g.fillText('2   Manual Mode', 40, 192);
+      g.fillText('3   Settings', 40, 236);
+      // right column: WiFi + Fleet Central status icons (step 13 targets)
+      g.font = 'bold 17px Arial'; g.textAlign = 'center';
+      g.fillStyle = goi.wifi ? '#35c26e' : '#5f7688';
+      g.beginPath(); g.arc(452, 128, 25, 0, 7); g.fill();
+      g.fillStyle = '#0a141d'; g.fillText('WiFi', 452, 129);
+      g.fillStyle = goi.fleet ? '#35c26e' : '#5f7688';
+      g.beginPath(); g.arc(452, 196, 25, 0, 7); g.fill();
+      g.fillStyle = '#0a141d'; g.fillText('FC', 452, 197);
+      g.textAlign = 'left';
+    }
+    if (goi.estop !== null && goi.screen !== 'off') {
+      // e-stop state icon, bottom-left of the screen
+      g.beginPath(); g.arc(46, H - 42, 24, 0, 7);
+      g.fillStyle = goi.estop ? '#c0272d' : '#5f7688'; g.fill();
+      g.fillStyle = '#fff'; g.font = 'bold 11px Arial'; g.textAlign = 'center';
+      g.fillText('E-STOP', 46, H - 41); g.textAlign = 'left';
+    }
+    if (goi.flash) {
+      // panel-click feedback: the tapped GOI item flashes green
+      g.fillStyle = 'rgba(53,194,110,0.35)';
+      g.strokeStyle = '#35c26e'; g.lineWidth = 5;
+      g.beginPath(); g.roundRect(goi.flash.x, goi.flash.y, goi.flash.w, goi.flash.h, 10); g.fill(); g.stroke();
+    }
+  }
+  screenTex.needsUpdate = true;
+}
+
+/* light stack prop (the Lab model has none; added so start-up feedback —
+   stack cycles green→yellow→red→blue, flashing yellow + solid green — is visible) */
+const stackLamps = {};   // colour -> material
+let stackMode = 'off';   // 'off' | 'cycle' | 'homed'
+let stackCycleT = 0;
+function buildLightStack(root) {
+  const grp = new THREE.Group();
+  grp.position.set(-0.24, 0.40, 0.94);           // OBJ local: on the console, left of the panel
+  root.add(grp);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.10, 10), MAT.darkMetal);
+  pole.position.y = 0.05; grp.add(pole);
+  const order = ['green', 'yellow', 'red', 'blue'];   // bottom -> top
+  const cols = { green: 0x1f9d4d, yellow: 0xf2b705, red: 0xc0272d, blue: 0x1b6fd8 };
+  order.forEach(function (name, i) {
+    const m = new THREE.MeshStandardMaterial({ color: cols[name], roughness: 0.35, metalness: 0.05,
+      emissive: cols[name], emissiveIntensity: 0.04 });
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.030, 16), m);
+    lamp.position.y = 0.115 + i * 0.032;
+    lamp.castShadow = true;
+    grp.add(lamp);
+    stackLamps[name] = m;
+  });
+}
+function setStack(map) {
+  for (const k in stackLamps) stackLamps[k].emissiveIntensity = map[k] ? 1.8 : 0.04;
+}
+
+/* pivots for the key switch / e-stop so they can actually turn and press */
+let keyPivot = null, estopPivot = null;
+function makePivot(mesh, root) {
+  const box = new THREE.Box3().setFromObject(mesh);
+  const c = box.getCenter(new THREE.Vector3());
+  const pivot = new THREE.Group();
+  pivot.position.copy(tugRoot.worldToLocal(c.clone()));
+  root.add(pivot);
+  pivot.attach(mesh);
+  pivot.userData.homePos = pivot.position.clone();
+  return pivot;
+}
+
+/* ================= added props: wheel, horn, cameras, sensors =================
+   Dec 16 package (Rodrigo's Quest-test feedback): the Lab model has no
+   visible steering wheel, its horn prop sat mid-deck where the operator
+   cannot see it, and there are no camera / sensor surfaces for the
+   walk-around steps to inspect. These props are built in tugRoot (OBJ)
+   space and registered in PARTS, so highlights, hit tests and the
+   wrong-part feedback all treat them as part of the tugger. */
+let wheelSpin = null;   // the steering wheel's rotating group (rim + spokes + hub)
+const camGlassMat = new THREE.MeshStandardMaterial({ color: 0x0d1826, roughness: 0.18, metalness: 0.55 });
+const sensorGlassMat = new THREE.MeshStandardMaterial({ color: 0x0b0f14, roughness: 0.3, metalness: 0.35 });
+const camHousingMat = new THREE.MeshStandardMaterial({ color: 0x14171b, roughness: 0.5, metalness: 0.25 });
+
+function buildVehicleGear() {
+  /* ---- the five VGU camera pairs on the sensor head (step 3 targets) ----
+     The head is a portal frame, not a solid block (verified by raycast).
+     Dec 16 fix (Rodrigo: "some of the cameras are hidden", the rear one
+     too high): the first placement sank the left-back pod inside the left
+     panel (its face is at x -0.414 in that band) and the right-front pod
+     inside the right panel (face x 0.221), and both back pods sat up at
+     z 1.80, out of sight for a trainee standing behind the vehicle. Now:
+     the front pairs sit proud on the side panels (faces x -0.368 / +0.221
+     at z 1.94), the back pairs moved DOWN to eye level (z 1.52) on the
+     head's rear faces (left face y -0.665 at x -0.36, right column face
+     y -0.752 at x 0.15) with lenses facing rearward, and the top pair
+     stays on the solid top (z 2.11). The step's inspection points sit on
+     the pods' lenses. */
+  function pod(cx, cy, cz, facing) {
+    const grp = new THREE.Group();
+    grp.position.set(cx, cy, cz);
+    const housing = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.05, 0.06), camHousingMat);
+    housing.castShadow = true;
+    // orient the housing: depth (0.05, local Y) along the facing
+    if (facing === '-x' || facing === '+x') { housing.rotation.z = Math.PI / 2; }
+    if (facing === '+z') { housing.rotation.x = Math.PI / 2; }
+    grp.add(housing);
+    [-0.029, 0.029].forEach(function (off) {
+      const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.0165, 0.0185, 0.016, 18), camGlassMat);
+      if (facing === '-x') { lens.rotation.z = Math.PI / 2; lens.position.set(-0.028, off, 0); }
+      else if (facing === '+x') { lens.rotation.z = Math.PI / 2; lens.position.set(0.028, off, 0); }
+      else if (facing === '+z') { lens.rotation.x = Math.PI / 2; lens.position.set(off, 0, 0.028); }
+      else if (facing === '-y') { lens.rotation.x = Math.PI / 2; lens.position.set(off, -0.028, 0); }
+      else { lens.rotation.x = Math.PI / 2; lens.position.set(off, 0.028, 0); }
+      grp.add(lens);
+    });
+    tugRoot.add(grp);
+    return grp;
+  }
+  pod(-0.385, -0.70, 1.94, '-x');   // left-front pair
+  pod(-0.360, -0.678, 1.52, '-y');  // left-back pair: low on the rear face, facing back
+  pod( 0.240, -0.70, 1.94, '+x');   // right-front pair
+  pod( 0.150, -0.765, 1.52, '-y');  // right-back pair: low on the rear face, facing back
+  pod(-0.09, -0.58, 2.125, '+z');   // top pair, facing up
+
+  /* ---- obstruction sensor windows (step 2 visuals): dark strips low on
+     the front, both sides and the rear, plus the distinct rear sensor ---- */
+  function strip(w, x, y, z, alongX) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(alongX ? w : 0.03, alongX ? 0.03 : w, 0.075), sensorGlassMat);
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    tugRoot.add(m);
+    return m;
+  }
+  // front PODS window: a compact strip on the nose crest — the low front
+  // face is a rounded bulge, and raycasts put its crest at y 0.90 around
+  // x 0.15 in the z 0.3..0.8 band — with three lens dots
+  const frontStrip = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.025, 0.13), sensorGlassMat);
+  frontStrip.position.set(0.15, 0.90, 0.35);
+  frontStrip.castShadow = true;
+  tugRoot.add(frontStrip);
+  [-0.04, 0, 0.04].forEach(function (dx) {
+    const dot = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.016, 12), camGlassMat);
+    dot.rotation.x = Math.PI / 2;
+    dot.position.set(0.15 + dx, 0.9175, 0.35);
+    tugRoot.add(dot);
+  });
+  PARTS['SensorStripFront'] = frontStrip;
+  // side strips hug the plan-view skirt taper (rotation.z -0.16, raycast fit)
+  PARTS['SensorStripLeft'] = strip(0.55, -0.398, -0.05, 0.21, false);
+  PARTS['SensorStripLeft'].rotation.z = -0.16;
+  PARTS['SensorStripRight'] = strip(0.55, 0.391, -0.05, 0.21, false);
+  PARTS['SensorStripRight'].rotation.z = -0.16;
+  PARTS['SensorStripRear'] = strip(0.55, -0.02, -0.792, 0.45, true);
+  // SODS window on the sensor head's front face (step 2's second target);
+  // the face slants ~9 deg in plan view, hence the same -0.16 yaw
+  const headStrip = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.025, 0.09), sensorGlassMat);
+  headStrip.position.set(-0.04, -0.352, 1.835);
+  headStrip.rotation.z = -0.16;
+  headStrip.castShadow = true;
+  tugRoot.add(headStrip);
+  PARTS['SensorStripHead'] = headStrip;
+  // the distinct reverse obstruction sensor (S7 Plus): a round pod on the
+  // mast's rear face — step 2's third target now sits on it
+  const rearSensor = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.03, 22),
+    new THREE.MeshStandardMaterial({ color: 0x14171b, roughness: 0.5, metalness: 0.25 }));
+  rearSensor.position.set(-0.09, -0.782, 0.60);   // mast rear face is at y -0.772 (raycast)
+  rearSensor.castShadow = true;
+  tugRoot.add(rearSensor);
+  const rearLens = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.027, 0.012, 18), camGlassMat);
+  rearLens.position.set(0, -0.017, 0);
+  rearSensor.add(rearLens);
+  PARTS['RearSensor'] = rearSensor;
+
+  /* ---- steering column + wheel at the operator station (step 8) ---- */
+  const colBase = new THREE.Vector3(0.08, 0.13, 0.955);    // on the deck, in front of the panel
+  const wheelC = new THREE.Vector3(0.08, 0.185, 1.155);
+  const colDir = wheelC.clone().sub(colBase);
+  const column = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.025, colDir.length(), 14), MAT.darkMetal);
+  column.position.copy(colBase).addScaledVector(colDir, 0.5);
+  column.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), colDir.clone().normalize());
+  column.castShadow = true;
+  tugRoot.add(column);
+  const wheelGrp = new THREE.Group();
+  wheelGrp.position.copy(wheelC);
+  const wax = new THREE.Vector3(0, -0.72, 0.69).normalize();   // wheel axis: toward the operator, tilted up
+  const wyy = new THREE.Vector3().crossVectors(wax, new THREE.Vector3(1, 0, 0)).normalize();
+  const wxx = new THREE.Vector3().crossVectors(wyy, wax).normalize();
+  wheelGrp.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(wxx, wyy, wax));
+  tugRoot.add(wheelGrp);
+  wheelSpin = new THREE.Group();
+  wheelGrp.add(wheelSpin);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.098, 0.0135, 12, 40),
+    new THREE.MeshStandardMaterial({ color: 0x1b1e22, roughness: 0.5, metalness: 0.15 }));
+  rim.castShadow = true;
+  rim.name = 'SteeringWheel';
+  wheelSpin.add(rim);
+  PARTS['SteeringWheel'] = rim;
+  const spokeH = new THREE.Mesh(new THREE.BoxGeometry(0.180, 0.020, 0.010), MAT.darkMetal);
+  wheelSpin.add(spokeH);
+  const spokeD = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.092, 0.010), MAT.darkMetal);
+  spokeD.position.y = -0.048;
+  wheelSpin.add(spokeD);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.032, 20), MAT.darkMetal);
+  hub.rotation.x = Math.PI / 2;   // cylinder axis onto the wheel axis
+  wheelSpin.add(hub);
+}
+
+function buildPanelGear() {
+  const face = PARTS['Panel_Face'];
+  if (!face) { console.warn('Panel_Face group not found'); return; }
+  // --- rebuild the face frame from (uv -> local position) samples
+  const pos = face.geometry.getAttribute('position');
+  const uv = face.geometry.getAttribute('uv');
+  if (!uv) { console.warn('Panel_Face has no UVs'); return; }
+  let uMin = 1e9, uMax = -1e9, vMin = 1e9, vMax = -1e9;
+  for (let i = 0; i < uv.count; i++) {
+    uMin = Math.min(uMin, uv.getX(i)); uMax = Math.max(uMax, uv.getX(i));
+    vMin = Math.min(vMin, uv.getY(i)); vMax = Math.max(vMax, uv.getY(i));
+  }
+  function corner(uu, vv) {
+    let best = null, bd = 1e9;
+    for (let i = 0; i < uv.count; i++) {
+      const d = Math.abs(uv.getX(i) - uu) + Math.abs(uv.getY(i) - vv);
+      if (d < bd) { bd = d; best = new THREE.Vector3().fromBufferAttribute(pos, i); }
+    }
+    return best;
+  }
+  panel.c00 = corner(uMin, vMin); panel.c10 = corner(uMax, vMin);
+  panel.c01 = corner(uMin, vMax); panel.c11 = corner(uMax, vMax);
+  panel.uMin = uMin; panel.uMax = uMax; panel.vMin = vMin; panel.vMax = vMax;
+  const e1 = panel.c10.clone().sub(panel.c00), e2 = panel.c01.clone().sub(panel.c00);
+  panel.normal = new THREE.Vector3().crossVectors(e1, e2).normalize();
+  // the textured face looks toward the mast/hitch end of this model
+  // (OBJ local -Y, world +Z) and up — verified against renders of the model
+  if (panel.normal.dot(new THREE.Vector3(0, -1, 0.3)) < 0) panel.normal.negate();
+  panel.ok = true;
+
+  // --- GOI screen overlay, exactly over the dark screen area of panel-face.png
+  const SU0 = 0.175, SU1 = 0.665, SV0 = 0.455, SV1 = 0.865;   // u, v (v up) of the screen in the texture
+  const sc = panelPos((SU0 + SU1) / 2, (SV0 + SV1) / 2, 0.014);   // Panel_Face_1 sits ~11 mm proud of Panel_Face — stay in front of both
+  const sx = panelPos(SU1, (SV0 + SV1) / 2, 0).sub(panelPos(SU0, (SV0 + SV1) / 2, 0));
+  const sy = panelPos((SU0 + SU1) / 2, SV1, 0).sub(panelPos((SU0 + SU1) / 2, SV0, 0));
+  const w = sx.length(), h = sy.length();
+  const bx = sx.clone().normalize(), by = sy.clone().normalize();
+  const bz = new THREE.Vector3().crossVectors(bx, by).normalize();
+  if (bz.dot(panel.normal) < 0) { bx.negate(); bz.negate(); }
+  screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+    new THREE.MeshBasicMaterial({ map: screenTex }));
+  screenMesh.position.copy(sc);
+  screenMesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(bx, by, bz));
+  tugRoot.add(screenMesh);
+  drawScreen();
+
+  buildLightStack(tugRoot);
+  if (PARTS['KeySwitch']) keyPivot = makePivot(PARTS['KeySwitch'], tugRoot);
+  if (PARTS['EStop_Button']) estopPivot = makePivot(PARTS['EStop_Button'], tugRoot);
+
+  // horn button on the OPERATOR side of the console (Dec 16): the previous
+  // prop sat mid-deck at (0.245, 0.475, 1.212), in front of the steering
+  // column and out of the operator's sight. The first replacement spot, on
+  // the console crest at (0.225, 0.292), turned out to sit UNDER the panel
+  // overhang (raycast: the panel face passes at z 1.313 above it), so the
+  // button now sits on the flat console deck (z 0.95, raycast-verified) to
+  // the operator's right of the steering wheel — a steel bezel with a
+  // proud round button, where the operator's hand falls.
+  const hornBezel = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.033, 0.010, 24), MAT.steel);
+  hornBezel.position.set(0.30, 0.20, 0.956);
+  hornBezel.rotation.x = Math.PI / 2 - 0.18;   // nearly flat, tilted slightly toward the operator
+  tugRoot.add(hornBezel);
+  const hornBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.012, 24),
+    new THREE.MeshStandardMaterial({ color: 0x23272c, roughness: 0.35, metalness: 0.25 }));
+  hornBtn.position.set(0.30, 0.20, 0.963);
+  hornBtn.rotation.x = Math.PI / 2 - 0.18;
+  hornBtn.castShadow = true;
+  hornBtn.name = 'HornButton';
+  tugRoot.add(hornBtn);
+  PARTS['HornButton'] = hornBtn;
+
+  buildVehicleGear();
+}
+
+/* panel tap targets, in texture (u, v-up) coordinates. The hit test is a
+   generous (u, v) BOX around the feature (du/dv), so a pinch-hold aimed
+   near the feature counts; the highlight keeps the feature's own size
+   (radius / hlR), not the enlarged box. */
+function panelTarget(u, v, hlR, du, dv) {
+  const local = panelPos(u, v, 0.016);
+  const world = tugRoot.localToWorld(local.clone());
+  return { kind: 'panel', u: u, v: v, du: du || 0.08, dv: dv || 0.06,
+           center: world, radius: hlR || 0.07, hlR: hlR || 0.07, local: local, done: false };
+}
+/* world point -> panel (u, v) fractions + distance from the face plane.
+   The face is a general quad (not a perfect parallelogram), so the
+   parallelogram estimate is refined against panelPos itself — a few
+   Newton-style steps land the inverse on the true bilinear point, which
+   keeps the (u, v) hit boxes centred on the features they name. */
+function panelUVFromWorld(wp) {
+  const p = tugRoot.worldToLocal(wp.clone());
+  const e1 = new THREE.Vector3().subVectors(panel.c10, panel.c00);
+  const e2 = new THREE.Vector3().subVectors(panel.c01, panel.c00);
+  const rel = p.clone().sub(panel.c00);
+  let u = rel.dot(e1) / e1.lengthSq();
+  let v = rel.dot(e2) / e2.lengthSq();
+  for (let i = 0; i < 4; i++) {
+    const r = p.clone().sub(panelPos(u, v, 0));
+    const du = r.dot(e1) / e1.lengthSq(), dv = r.dot(e2) / e2.lengthSq();
+    u += du; v += dv;
+    if (Math.abs(du) + Math.abs(dv) < 1e-5) break;
+  }
+  return { u: u, v: v, dist: Math.abs(rel.dot(panel.normal)) };
+}
+/* where a world ray crosses the panel face plane (null if it never does) */
+function panelPlaneHit(origin, dir) {
+  const p0 = tugRoot.localToWorld(panel.c00.clone());
+  const n = panel.normal.clone().transformDirection(tugRoot.matrixWorld);
+  const denom = dir.dot(n);
+  if (Math.abs(denom) < 1e-6) return null;
+  const s = p0.sub(origin).dot(n) / denom;
+  if (s < 0 || s > 6) return null;
+  return origin.clone().addScaledVector(dir, s);
+}
+
+/* ================= highlight visuals ================= */
+const hlBox = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1),
+  new THREE.MeshBasicMaterial({ color: 0x2f9df6, transparent: true, opacity: 0.30, depthWrite: false }));
+hlBox.visible = false; scene.add(hlBox);
+const hlEdges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)),
+  new THREE.LineBasicMaterial({ color: 0x0d5aa6, transparent: true, opacity: 0.9 }));
+hlEdges.visible = false; scene.add(hlEdges);
+const hlSphere = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14),
+  new THREE.MeshBasicMaterial({ color: 0x2f9df6, transparent: true, opacity: 0.30, depthWrite: false, wireframe: true }));
+hlSphere.visible = false; scene.add(hlSphere);
+const _hb = new THREE.Box3(), _hc = new THREE.Vector3(), _hs = new THREE.Vector3();
+function showHighlight(t, time) {
+  const pulse = 1 + Math.sin(time * 5) * 0.06;
+  if (t.kind === 'mesh') {
+    _hb.setFromObject(t.mesh);
+    _hb.getCenter(_hc); _hb.getSize(_hs);
+    hlBox.visible = hlEdges.visible = true; hlSphere.visible = false;
+    hlBox.position.copy(_hc); hlEdges.position.copy(_hc);
+    hlBox.scale.copy(_hs).multiplyScalar(1.10 * pulse);
+    hlEdges.scale.copy(_hs).multiplyScalar(1.10 * pulse);
+    hlBox.material.opacity = 0.20 + 0.12 * (0.5 + 0.5 * Math.sin(time * 5));
+  } else {
+    hlBox.visible = hlEdges.visible = false; hlSphere.visible = true;
+    hlSphere.position.copy(t.center);
+    // the highlight hugs the FEATURE (hlR), never the enlarged hit zone
+    const hr = (t.hlR !== undefined && t.hlR !== null) ? t.hlR : t.radius;
+    const r = (hr + 0.035) * pulse;
+    if (t.kind === 'ring') hlSphere.scale.set(r, r * 0.22, r);   // flat ellipsoid hugging the floor ring
+    else hlSphere.scale.set(r, r, r);
+    hlSphere.material.opacity = 0.35 + 0.2 * (0.5 + 0.5 * Math.sin(time * 5));
+  }
+}
+function hideHighlight() { hlBox.visible = hlEdges.visible = hlSphere.visible = false; }
+
+/* floor rings (walk-around stations, station marker) */
+function makeRing(x, z, label, color) {
+  const grp = new THREE.Group();
+  grp.position.set(x, 0, z);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.30, 0.42, 40),
+    new THREE.MeshBasicMaterial({ color: color || 0x2f9df6, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.012;
+  grp.add(ring);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(0.42, 40),
+    new THREE.MeshBasicMaterial({ color: color || 0x2f9df6, transparent: true, opacity: 0.13, depthWrite: false }));
+  disc.rotation.x = -Math.PI / 2; disc.position.y = 0.011;
+  grp.add(disc);
+  const c = document.createElement('canvas'); c.width = 256; c.height = 80;
+  const g2 = c.getContext('2d');
+  g2.fillStyle = 'rgba(255,255,255,0.92)';
+  g2.beginPath(); g2.roundRect(4, 8, 248, 62, 14); g2.fill();
+  g2.fillStyle = '#0d5aa6'; g2.font = 'bold 34px Arial'; g2.textAlign = 'center'; g2.textBaseline = 'middle';
+  g2.fillText(label, 128, 40);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+  spr.scale.set(0.78, 0.24, 1); spr.position.y = 0.55;
+  grp.add(spr);
+  grp.visible = false;
+  scene.add(grp);
+  return { grp: grp, center: new THREE.Vector3(x, 0.35, z), radius: 0.5, color: color || 0x2f9df6 };
+}
+
+/* ---- floating pinch ball for the floor-ring steps (Dec 17, 2026, Rodrigo) ----
+   The circle stays on the ground to show where to stand, but pinching down
+   at the floor is uncomfortable. When the trainee is standing on the
+   current ring, a ball floats in front of them at arm's reach; pinch-holding
+   the ball completes the ring target exactly as pinching the ring itself
+   did (same hold, same clock riding the pinch, same feedback). Away from
+   the ring there is no ball — the trainee must still walk to each circle
+   first. Applies to every 'ring' target: the four walk-around stations of
+   step 1 and the station marker of step 10. */
+const PINCH_BALL_R = 0.045;      // ball radius (m)
+const PINCH_BALL_DIST = 0.55;    // how far in front of the headset it floats
+const PINCH_BALL_DROP = 0.12;    // below eye level — about chest height
+const RING_STAND_DIST = 0.7;     // "standing on the ring" — the reach step 10 already used
+const pinchBall = new THREE.Mesh(new THREE.SphereGeometry(PINCH_BALL_R, 24, 18),
+  new THREE.MeshStandardMaterial({ color: 0x2f9df6, emissive: 0x2f9df6, emissiveIntensity: 0.55, roughness: 0.35 }));
+pinchBall.visible = false;
+scene.add(pinchBall);
+const pinchBallState = { target: null, pos: new THREE.Vector3() };
+const _pbCam = new THREE.Vector3(), _pbDir = new THREE.Vector3(), _pbWant = new THREE.Vector3();
+function ringBallActive(t) {
+  return !!(t && t.kind === 'ring' && pinchBall.visible && pinchBallState.target === t);
+}
+function updatePinchBall(dt, time) {
+  const t = (S.phase === 'action' && modelReady) ? currentTarget() : null;
+  let show = false;
+  if (t && t.kind === 'ring') {
+    camera.getWorldPosition(_pbCam);
+    const d = Math.hypot(_pbCam.x - t.center.x, _pbCam.z - t.center.z);
+    if (d < RING_STAND_DIST) {
+      camera.getWorldDirection(_pbDir); _pbDir.y = 0;   // float level, never up/down with the gaze
+      if (_pbDir.lengthSq() > 1e-6) {
+        _pbDir.normalize();
+        _pbWant.copy(_pbCam).addScaledVector(_pbDir, PINCH_BALL_DIST);
+        _pbWant.y = _pbCam.y - PINCH_BALL_DROP;
+        if (!pinchBall.visible || pinchBallState.target !== t) pinchBall.position.copy(_pbWant);
+        else pinchBall.position.lerp(_pbWant, 1 - Math.pow(0.0001, dt));   // glide after the gaze, no jitter
+        show = true;
+      }
+    }
+  }
+  pinchBall.visible = show;
+  pinchBallState.target = show ? t : null;
+  if (show) {
+    pinchBallState.pos.copy(pinchBall.position);
+    const s = 1 + 0.10 * Math.sin(time * 5);   // same gentle pulse as the target highlight
+    pinchBall.scale.set(s, s, s);
+    pinchBall.material.color.setHex(t.ring.color);   // blue stations, green station marker
+    pinchBall.material.emissive.setHex(t.ring.color);
+  }
+}
+
+/* ================= instruction card (3D, floats beside the trainee) ================= */
+const cardCanvas = document.createElement('canvas');
+cardCanvas.width = 1024; cardCanvas.height = 660;
+const cardTex = new THREE.CanvasTexture(cardCanvas);
+cardTex.colorSpace = THREE.SRGBColorSpace; cardTex.anisotropy = 8;
+const cardMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.425),
+  new THREE.MeshBasicMaterial({ map: cardTex, transparent: true, side: THREE.DoubleSide }));
+cardMesh.renderOrder = 5;
+scene.add(cardMesh);
+let cardShakeT = 0;
+function wrapText(g, text, x, y, maxW, lh, maxY) {
+  const words = text.split(' ');
+  let line = '', yy = y;
+  for (let i = 0; i < words.length; i++) {
+    const test = line ? line + ' ' + words[i] : words[i];
+    if (g.measureText(test).width > maxW && line) {
+      g.fillText(line, x, yy); line = words[i]; yy += lh;
+      if (yy > maxY) return yy;
+    } else line = test;
+  }
+  if (line) { g.fillText(line, x, yy); yy += lh; }
+  return yy;
+}
+function drawCard(o) {
+  const g = cardCanvas.getContext('2d');
+  const W = 1024, H = 660;
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = 'rgba(255,255,255,0.97)';
+  g.beginPath(); g.roundRect(6, 6, W - 12, H - 12, 30); g.fill();
+  g.strokeStyle = o.note ? '#e0a52e' : '#0d5aa6'; g.lineWidth = 6;
+  g.beginPath(); g.roundRect(6, 6, W - 12, H - 12, 30); g.stroke();
+  g.fillStyle = o.note ? '#b57f14' : '#0d5aa6';
+  g.beginPath(); g.roundRect(6, 6, W - 12, 92, 30); g.fill();
+  g.fillRect(6, 60, W - 12, 38);
+  g.fillStyle = '#fff'; g.font = 'bold 33px Arial'; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillText(o.kicker, 36, 52);
+  if (o.check) { g.font = 'bold 44px Arial'; g.textAlign = 'right'; g.fillText('✓', W - 36, 52); g.textAlign = 'left'; }
+  // speaker toggle glyph, header band (quick-tap target: mute / unmute the voice guide)
+  g.save(); g.translate(W - 118, 52);
+  g.fillStyle = 'rgba(255,255,255,0.92)';
+  g.beginPath(); g.moveTo(-18, -7); g.lineTo(-7, -7); g.lineTo(3, -17); g.lineTo(3, 17); g.lineTo(-7, 7); g.lineTo(-18, 7); g.closePath(); g.fill();
+  if (typeof voice !== 'undefined' && voice.muted) {
+    g.strokeStyle = '#ffb3b3'; g.lineWidth = 5; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(11, -11); g.lineTo(25, 11); g.moveTo(25, -11); g.lineTo(11, 11); g.stroke();
+  } else {
+    g.strokeStyle = 'rgba(255,255,255,0.92)'; g.lineWidth = 4; g.lineCap = 'round';
+    g.beginPath(); g.arc(7, 0, 9, -0.9, 0.9); g.stroke();
+    g.beginPath(); g.arc(7, 0, 16, -0.9, 0.9); g.stroke();
+  }
+  g.restore();
+  g.fillStyle = '#12395c'; g.font = 'bold 43px Arial';
+  let y = wrapText(g, o.title, 36, 148, W - 72, 50, 250);
+  g.font = '35px Arial'; g.fillStyle = '#33536e';
+  y = wrapText(g, o.text, 36, y + 16, W - 72, 47, 520);
+  if (o.feedback) {
+    g.fillStyle = '#177245'; g.font = 'bold 33px Arial';
+    wrapText(g, '✓ ' + o.feedback, 36, Math.max(y + 14, 470), W - 72, 44, 600);
+  }
+  g.fillStyle = '#7d97ab'; g.font = '29px Arial';
+  g.fillText(o.footer || '', 36, H - 38);
+  cardTex.needsUpdate = true;
+}
+
+/* ================= pointers: XR hands, XR controllers, mouse ================= */
+const raycaster = new THREE.Raycaster();
+const pointers = [];   // {kind:'hand'|'ctrl', idx, tip:Object3D|null, pinch:bool, select:bool}
+const ctrlObjs = [], handObjs = [];
+for (let i = 0; i < 2; i++) {
+  const c = renderer.xr.getController(i);
+  // Dec 16 (Rodrigo): the blue guide ray and the blue tip dot that used
+  // to ride on each controller/hand are removed — once the hands
+  // themselves are visible, the guides are not needed. The pointer
+  // objects, their select/squeeze events and all hand interactions
+  // (pinch, hold clock, fist pull/twist) are unchanged.
+  rig.add(c); ctrlObjs.push(c);
+  const P = { kind: 'ctrl', idx: i, obj: c, pinch: false, select: false };
+  pointers.push(P);
+  c.addEventListener('selectstart', function () { P.select = true; pressStart(P); });
+  c.addEventListener('selectend', function () { P.select = false; pressEnd(P); });
+  c.addEventListener('squeezestart', function () { P.select = true; pressStart(P); });
+  c.addEventListener('squeezeend', function () { P.select = false; pressEnd(P); });
+}
+/* ================= hands: the Academy Walkthrough's real hands =================
+   Ported from academy-walkthrough-novo-v45-placas.html (the Lab VR,
+   v64/hands32 — the hands Rodrigo approved on his Quest: "a mão está
+   perfeita"). Same construction: one tapered capsule per finger bone
+   rebuilt from the tracked joints, plus a ONE-piece palm (rounded box
+   with the thenar mound baked in), same materials, same joint
+   smoothing (visual only — every detector reads the raw poses), same
+   pinch: three.js's inputState.pinching OR the page's own
+   hand-size-relative ratio detector. Same fist: the finger-curl
+   classifier behind the visibility gate, driving the fist world-pull
+   and the fist twist-turn at the Lab's gains.
+   NOT ported (they belong to the Lab, not to a training): the
+   pinch-hold viewpoint jumps and destination plate (this page keeps
+   its controller B/A jumps), the fist grab of loose pieces and the
+   hand debug sampler (there are no loose pieces here), and the
+   controller world-drag the Lab's pull stands down for (this page's
+   controllers never drag the world, so the pull never stands down).
+
+   Wiring into the training: each hand entry feeds one of the two hand
+   pointers — fingertip world position + index-finger ray for
+   pointerTip/pointerRay, pinch state for pointerHeld — and a pinch
+   START edge fires pressStart(P), like a controller select. The fist
+   takes precedence over the pinch (the Lab's arbitration): a press
+   that is really a closing fist never activates, and a fist engaging
+   mid-press releases the pointer's held state. The fist twist writes
+   player.yaw — this page mirrors it into rig.rotation.y at the end
+   of every frame, the same store the Lab writes directly. All hand
+   processing sits inside try/catch: a bad hand frame can never kill
+   the render loop (the freeze the first hand build shipped with). */
+const VR_HAND_JOINTS = [
+  "wrist",
+  "thumb-metacarpal", "thumb-phalanx-proximal", "thumb-phalanx-distal", "thumb-tip",
+  "index-finger-metacarpal", "index-finger-phalanx-proximal", "index-finger-phalanx-intermediate", "index-finger-phalanx-distal", "index-finger-tip",
+  "middle-finger-metacarpal", "middle-finger-phalanx-proximal", "middle-finger-phalanx-intermediate", "middle-finger-phalanx-distal", "middle-finger-tip",
+  "ring-finger-metacarpal", "ring-finger-phalanx-proximal", "ring-finger-phalanx-intermediate", "ring-finger-phalanx-distal", "ring-finger-tip",
+  "pinky-finger-metacarpal", "pinky-finger-phalanx-proximal", "pinky-finger-phalanx-intermediate", "pinky-finger-phalanx-distal", "pinky-finger-tip"
+];
+const vrRealHands = [];
+const vrRealHandsBySide = {};
+// the Lab's look (hands7/hands8): Rodrigo's own hand export's peach,
+// opaque — the palm a shade lighter, the only two-tone on the hand
+const vrHandSkinMat = new THREE.MeshStandardMaterial({ color: 0xffead2, roughness: 0.62, metalness: 0.0, transparent: false, opacity: 1, depthWrite: true });
+const vrHandPalmMat = new THREE.MeshStandardMaterial({ color: 0xfffae4, roughness: 0.66, metalness: 0.0, transparent: false, opacity: 1, depthWrite: true });
+// hands8: corner radius 0.42 — a pillow-like palm cross-section, not a slab
+const vrHandPalmGeo = new RoundedBoxGeometry(1, 1, 1, 5, 0.42);
+// hands15: the palm is ONE piece — the rounded box plus the wrist ->
+// thumb-metacarpal capsule (the thenar mound) baked into a single
+// geometry; the baked box's wrist end is shortened by this fraction
+// so its corner stays inside the mound's cap (no peg)
+const VR_HAND_PALM_TRIM = 0.09;
+const vrHandM4a = new THREE.Matrix4();
+const vrHandM4b = new THREE.Matrix4();
+function vrHandPalmFrame(sim, smm, spm, swr) {
+  // the palm fitting's frame: origin at the fitted centre, the
+  // orthonormal basis (across, normal, wrist -> knuckles) and the
+  // fitted scale (width, thickness, length) — the bake and the
+  // per-frame fitting use this very frame
+  const C = new THREE.Vector3().copy(sim).add(smm).add(spm).multiplyScalar(1 / 3);
+  const X = new THREE.Vector3().copy(sim).sub(spm);
+  const Z = new THREE.Vector3().copy(C).sub(swr);
+  if (X.lengthSq() < 1e-8 || Z.lengthSq() < 1e-8) return null;
+  const pwid = X.length() * 1.19;
+  const plen = Z.length() * 1.04;
+  const org = new THREE.Vector3().copy(swr).addScaledVector(Z, 0.47);
+  X.normalize(); Z.normalize();
+  const Y = new THREE.Vector3().crossVectors(Z, X);
+  const X2 = new THREE.Vector3().crossVectors(Y, Z);
+  const m = new THREE.Matrix4().makeBasis(X2, Y, Z);
+  return {
+    origin: org,
+    quat: new THREE.Quaternion().setFromRotationMatrix(m),
+    scale: new THREE.Vector3(pwid, Math.min(0.0581, Math.max(0.0330, pwid * 0.522)), plen)
+  };
+}
+function vrHandMergeGeos(a, b) {
+  // concatenate two geometries into ONE (position, normal, uv), no
+  // groups: a single draw under a single material — one piece
+  const ga = a.index ? a.toNonIndexed() : a;
+  const gb = b.index ? b.toNonIndexed() : b;
+  const out = new THREE.BufferGeometry();
+  const names = ["position", "normal", "uv"];
+  for (let n = 0; n < names.length; n++) {
+    const aa = ga.attributes[names[n]], bb = gb.attributes[names[n]];
+    if (!aa || !bb) continue;
+    const arr = new Float32Array(aa.array.length + bb.array.length);
+    arr.set(aa.array, 0);
+    arr.set(bb.array, aa.array.length);
+    out.setAttribute(names[n], new THREE.BufferAttribute(arr, aa.itemSize));
+  }
+  return out;
+}
+function vrHandBuildPalm(en) {
+  // bake palm + thenar mound into ONE geometry in the palm's local
+  // frame. Returns false (the caller retries next frame) when any
+  // joint it needs is missing.
+  const sim = en.smooth["index-finger-metacarpal"];
+  const smm = en.smooth["middle-finger-metacarpal"];
+  const spm = en.smooth["pinky-finger-metacarpal"];
+  const swr = en.smooth["wrist"];
+  const stm = en.smooth["thumb-metacarpal"];
+  if (!sim || !smm || !spm || !swr || !stm) return false;
+  const fr = vrHandPalmFrame(sim, smm, spm, swr);
+  if (!fr) return false;
+  const box = vrHandPalmGeo.clone();
+  box.scale(1, 1, 1 - VR_HAND_PALM_TRIM);
+  box.translate(0, 0, VR_HAND_PALM_TRIM / 2);
+  const ja = vrHandJoint(en, "wrist"), jb = vrHandJoint(en, "thumb-metacarpal");
+  const ra = (ja && ja.jointRadius) || 0.0105;
+  const rb = (jb && jb.jointRadius) || 0.0095;
+  const r = Math.max(0.0078, (ra + rb) * 0.5 * 1.18 * VR_HAND_CHUB);
+  const len = swr.distanceTo(stm);
+  if (len < 0.004) return false;
+  const cap = new THREE.CapsuleGeometry(r, len, 3, 12);
+  vrHandM4a.compose(
+    new THREE.Vector3().copy(swr).add(stm).multiplyScalar(0.5),
+    new THREE.Quaternion().setFromUnitVectors(VR_HAND_UP,
+      new THREE.Vector3().copy(stm).sub(swr).multiplyScalar(1 / len)),
+    new THREE.Vector3(1, 1, 1));
+  cap.applyMatrix4(vrHandM4a);
+  vrHandM4b.compose(fr.origin, fr.quat, fr.scale);
+  vrHandM4b.invert();
+  cap.applyMatrix4(vrHandM4b);
+  en.palm.geometry = vrHandMergeGeos(box, cap);
+  en.palmGeoBuilt = true;
+  return true;
+}
+// hands11: the visibility gate — a hand counts only while genuinely
+// visible in front of the visitor, with live (non-frozen) poses: the
+// wrist and both pinch fingertips inside a 60-degree half-angle cone
+// around the head's forward, 0.10–1.6 m from the head, and not
+// bit-identical across VR_HAND_STALE_FRAMES frames spanning
+// VR_HAND_STALE_MS (a frozen report, not a live hand)
+const VR_HAND_GATE_COS = 0.5;
+const VR_HAND_GATE_MIN_DIST = 0.10;
+const VR_HAND_GATE_MAX_DIST = 1.6;
+const VR_HAND_STALE_FRAMES = 12;
+const VR_HAND_STALE_MS = 200;
+const vrGateV = new THREE.Vector3();
+const vrGateF = new THREE.Vector3();
+// the head pose the current pass started with, snapshotted at the
+// top of the pass — every hand is judged against it
+const vrGateHeadPos = new THREE.Vector3();
+const vrGateHeadQuat = new THREE.Quaternion();
+const VR_FIST_FINGERS = ["index-finger", "middle-finger", "ring-finger", "pinky-finger"];
+// hands22: THE MEASURE — S = wrist -> middle-finger
+// phalanx-proximal (the middle KNUCKLE; the *-metacarpal joint is
+// the base of the metacarpal, a couple of centimetres from the
+// wrist, and measuring to it nulled every read on a real hand),
+// plausibility band 0.04–0.16 m; each finger's ratio is its tip's
+// distance to its own knuckle divided by the finger's own bone-arc
+// length (curl-invariant): 1.00 open, ~0.95 relaxed, falling as the
+// finger folds. Null exactly when a needed joint is missing or S
+// is implausible; the caller then keeps the previous state.
+function vrHandRatios(en) {
+  const wristJ = vrHandJoint(en, "wrist");
+  const midK = vrHandJoint(en, "middle-finger-phalanx-proximal");
+  if (!wristJ || !midK) return null;
+  const S = wristJ.position.distanceTo(midK.position);
+  if (!(S > 0.04 && S < 0.16)) return null;
+  const ratios = {};
+  for (let f = 0; f < VR_FIST_FINGERS.length; f++) {
+    const name = VR_FIST_FINGERS[f];
+    const kJ = vrHandJoint(en, name + "-phalanx-proximal");
+    const iJ = vrHandJoint(en, name + "-phalanx-intermediate");
+    const dJ = vrHandJoint(en, name + "-phalanx-distal");
+    const tJ = vrHandJoint(en, name + "-tip");
+    if (!kJ || !iJ || !dJ || !tJ) return null;
+    const arc = kJ.position.distanceTo(iJ.position) +
+                iJ.position.distanceTo(dJ.position) +
+                dJ.position.distanceTo(tJ.position);
+    if (!(arc > 0.005)) return null;
+    const ratio = kJ.position.distanceTo(tJ.position) / arc;
+    if (!isFinite(ratio)) return null;
+    ratios[name] = ratio;
+  }
+  return { S: S, ratios: ratios,
+           mean: (ratios["index-finger"] + ratios["middle-finger"] +
+                  ratios["ring-finger"] + ratios["pinky-finger"]) / 4 };
+}
+// fist classifier (hands3, tuned hands20/hands28): the MEAN of the
+// four finger ratios — a fist ENTERS under 0.55 and EXITS past 0.65
+// (hysteresis between, so the state cannot flicker mid-gesture).
+// A real open hand sits ~1.0, a relaxed hand ~0.93, a pinch-only
+// pose ~0.93+ — none of them reads as a fist. Returns null when
+// the measure is unavailable (the caller keeps the previous state).
+function vrHandFistState(en, wasFist) {
+  const m = vrHandRatios(en);
+  if (!m) return null;
+  return wasFist ? m.mean <= 0.65 : m.mean < 0.55;
+}
+// closing-into-a-fist detector (hands18/hands20): a pinch is an
+// INDEX-ONLY curl; when the other three fingers have curled well
+// in (their mean ratio under 0.90) the hand is closing into a
+// fist, not pinching, whatever the thumb is doing
+function vrHandClosingFist(en) {
+  const m = vrHandRatios(en);
+  if (!m) return false;
+  return (m.ratios["middle-finger"] + m.ratios["ring-finger"] + m.ratios["pinky-finger"]) / 3 < 0.90;
+}
+// pinch detector, the page's own (hands32): the thumb-tip <->
+// index-tip distance as a RATIO against the hand's own S — never
+// an absolute distance. three.js's detector is absolute (enter
+// <= 0.015 m, exit > 0.025 m, the same for every hand on earth),
+// so a hand whose tracked tips sit a little farther apart at
+// contact never pinches for it; a tracking scale error multiplies
+// the tip gap and S alike, so it cancels in the ratio. The
+// thresholds are the library's own, divided by the reference
+// hand's S = 0.095 m: enter 0.158, exit 0.263 — at S = 0.095 m
+// they ARE the library's 15.0 mm / 25.0 mm, so a hand the library
+// already reads feels no change. Returns null when the measure
+// is unavailable: the caller keeps the previous state and the
+// library signal stands alone for that frame.
+const VR_PINCH_ENTER_RATIO = 0.158;
+const VR_PINCH_EXIT_RATIO = 0.263;
+function vrHandPinchState(en, wasPinching) {
+  const tJ = vrHandJoint(en, "thumb-tip");
+  const iJ = vrHandJoint(en, "index-finger-tip");
+  const wJ = vrHandJoint(en, "wrist");
+  const mJ = vrHandJoint(en, "middle-finger-phalanx-proximal");
+  if (!tJ || !iJ || !wJ || !mJ) return null;
+  const S = wJ.position.distanceTo(mJ.position);
+  if (!(S > 0.04 && S < 0.16)) return null;
+  const ratio = tJ.position.distanceTo(iJ.position) / S;
+  if (!isFinite(ratio)) return null;
+  en.pinchRatio = ratio;
+  return wasPinching ? ratio <= VR_PINCH_EXIT_RATIO : ratio <= VR_PINCH_ENTER_RATIO;
+}
+function vrHandGateOk(en, now) {
+  const wJ = vrHandJoint(en, "wrist");
+  const tJ = vrHandJoint(en, "thumb-tip");
+  const iJ = vrHandJoint(en, "index-finger-tip");
+  if (!wJ || !tJ || !iJ || !wJ.visible || !tJ.visible || !iJ.visible) return false;
+  const ps = [wJ.position, tJ.position, iJ.position];
+  for (let k = 0; k < 3; k++) {
+    const p = ps[k];
+    if (!isFinite(p.x) || !isFinite(p.y) || !isFinite(p.z)) return false;
+  }
+  const sig = en.gateSig;
+  let same = !!sig;
+  if (same) {
+    for (let k2 = 0; k2 < 3; k2++) {
+      const q = ps[k2], s = sig[k2];
+      if (q.x !== s[0] || q.y !== s[1] || q.z !== s[2]) { same = false; break; }
+    }
+  }
+  if (same) {
+    en.gateSame++;
+    if (en.gateSame >= VR_HAND_STALE_FRAMES && now - en.gateSince >= VR_HAND_STALE_MS) return false;
+  } else {
+    en.gateSig = [[wJ.position.x, wJ.position.y, wJ.position.z],
+                  [tJ.position.x, tJ.position.y, tJ.position.z],
+                  [iJ.position.x, iJ.position.y, iJ.position.z]];
+    en.gateSame = 0;
+    en.gateSince = now;
+  }
+  vrGateF.set(0, 0, -1).applyQuaternion(vrGateHeadQuat);
+  for (let k3 = 0; k3 < 3; k3++) {
+    vrGateV.copy(ps[k3]).sub(vrGateHeadPos);
+    const d = vrGateV.length();
+    if (!(d >= VR_HAND_GATE_MIN_DIST && d <= VR_HAND_GATE_MAX_DIST)) return false;
+    if (vrGateV.dot(vrGateF) < VR_HAND_GATE_COS * d) return false;
+  }
+  return true;
+}
+// hands21: WHERE THE JOINTS COME FROM — every frame, the poses are
+// read DIRECTLY from the XR frame (the session's inputSources
+// matched by handedness, frame.getJointPose against the reference
+// space three.js itself uses), because three.js's cached
+// en.space.joints starved the classifiers on the real Quest while
+// the frame carried every pose. vrHandJoint prefers these frame
+// joints and falls back to three.js's cache per joint. (The Lab
+// reads the frame via renderer.xr.getFrame(); here the animation
+// loop hands it in — the same frame, one less assumption.)
+function vrHandRefreshFrameJoints(en, frame) {
+  en.frameJoints = null;
+  en.frameJointCount = 0;
+  en.handSourceLive = false;
+  if (en.handedness !== "left" && en.handedness !== "right") return;
+  if (!frame) return;
+  let session = null, refSpace = null;
+  try { session = renderer.xr.getSession(); } catch (e) { session = null; }
+  if (!session) return;
+  try { refSpace = renderer.xr.getReferenceSpace(); } catch (e) { refSpace = null; }
+  if (!refSpace) return;
+  const sources = session.inputSources;
+  if (!sources) return;
+  for (let i = 0; i < sources.length; i++) {
+    const isrc = sources[i];
+    if (!isrc || isrc.handedness !== en.handedness || !isrc.hand) continue;
+    en.handSourceLive = true;
+    const map = {};
+    let count = 0;
+    for (let j = 0; j < VR_HAND_JOINTS.length; j++) {
+      const name = VR_HAND_JOINTS[j];
+      let js = null, pose = null;
+      try { js = isrc.hand.get(name); } catch (e) { js = null; }
+      if (!js) continue;
+      try { pose = frame.getJointPose(js, refSpace); } catch (e) { pose = null; }
+      if (!pose) continue;
+      const p = pose.transform.position;
+      map[name] = { position: new THREE.Vector3(p.x, p.y, p.z), visible: true,
+                    jointRadius: (typeof pose.radius === "number" ? pose.radius : undefined) };
+      count++;
+    }
+    en.frameJoints = map;
+    en.frameJointCount = count;
+    return;
+  }
+}
+function vrHandJoint(en, name) {
+  if (en.frameJoints) {
+    const fj = en.frameJoints[name];
+    if (fj) return fj;
+  }
+  const js = en.space.joints;
+  return js ? (js[name] || null) : null;
+}
+// hands4: finger plumpness — the WebXR joint radii read thin on
+// the Quest, so every capsule radius is scaled by this; hands12
+// set it to 1.15 at Rodrigo's word ("os dedos podem ser um pouco
+// mais gordinhos") — lengths, positions, taper and palm untouched
+const VR_HAND_CHUB = 1.15;
+// finger chains, base -> tip; a capsule joins every consecutive
+// pair (the palm volume covers the wrist -> metacarpal spans; the
+// wrist -> thumb-metacarpal span is baked into the one-piece palm)
+const VR_HAND_CHAINS = [
+  ["thumb-metacarpal", "thumb-phalanx-proximal", "thumb-phalanx-distal", "thumb-tip"],
+  ["index-finger-metacarpal", "index-finger-phalanx-proximal", "index-finger-phalanx-intermediate", "index-finger-phalanx-distal", "index-finger-tip"],
+  ["middle-finger-metacarpal", "middle-finger-phalanx-proximal", "middle-finger-phalanx-intermediate", "middle-finger-phalanx-distal", "middle-finger-tip"],
+  ["ring-finger-metacarpal", "ring-finger-phalanx-proximal", "ring-finger-phalanx-intermediate", "ring-finger-phalanx-distal", "ring-finger-tip"],
+  ["pinky-finger-metacarpal", "pinky-finger-phalanx-proximal", "pinky-finger-phalanx-intermediate", "pinky-finger-phalanx-distal", "pinky-finger-tip"]
+];
+const VR_HAND_SEG_TAPER = [1.0, 0.93, 0.86, 0.79];
+const VR_HAND_UP = new THREE.Vector3(0, 1, 0);
+// build one hand's capsule segments from the smoothed joint
+// positions of its first tracked frame. Bone lengths and joint
+// radii are anatomical constants for a given hand, so each
+// capsule's geometry is created exactly once; per frame the
+// meshes are only repositioned and reoriented. If any joint is
+// missing the build aborts and retries next frame.
+function vrHandBuildSegs(en) {
+  const made = [];
+  // hands15: the wrist -> thumb-metacarpal span is baked into the
+  // one-piece palm; if the bake cannot run yet, abort and retry
+  if (!en.palmGeoBuilt && !vrHandBuildPalm(en)) return;
+  for (let c = 0; c < VR_HAND_CHAINS.length; c++) {
+    const ch = VR_HAND_CHAINS[c];
+    const pairs = [];
+    for (let k = 0; k + 1 < ch.length; k++) pairs.push([ch[k], ch[k + 1]]);
+    for (let p = 0; p < pairs.length; p++) {
+      const a = pairs[p][0], b = pairs[p][1];
+      const pa = en.smooth[a], pb = en.smooth[b];
+      if (!pa || !pb) return;
+      const ja = vrHandJoint(en, a), jb = vrHandJoint(en, b);
+      const ra = (ja && ja.jointRadius) || 0.0105;
+      const rb = (jb && jb.jointRadius) || 0.0095;
+      const taper = VR_HAND_SEG_TAPER[Math.min(p, VR_HAND_SEG_TAPER.length - 1)];
+      const r = Math.max(0.0078, (ra + rb) * 0.5 * taper * VR_HAND_CHUB);
+      const len = pa.distanceTo(pb);
+      if (len < 0.004) return;
+      const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 3, 12), vrHandSkinMat);
+      mesh.visible = false;
+      made.push({ mesh: mesh, a: a, b: b, len: len });
+    }
+  }
+  for (let m = 0; m < made.length; m++) en.space.add(made[m].mesh);
+  en.segs = made;
+  en.segsBuilt = true;
+}
+const vrHandV1 = new THREE.Vector3();
+const vrHandV2 = new THREE.Vector3();
+const vrHandV3 = new THREE.Vector3();
+const vrHandX = new THREE.Vector3();
+const vrHandY = new THREE.Vector3();
+const vrHandM = new THREE.Matrix4();
+const vrHandDelta = new THREE.Vector3();
+// fist gains (hands28/hands29): the pull has its OWN gain, 5 —
+// half the controller drag's 10, at Rodrigo's word ("reduza o
+// ganho pela metade — no giro e na puxada"); the twist turns at
+// 0.5 rad per radian of palm-heading twist, direction inverted
+// (hands30, integrated as a subtraction in the pass below)
+// GT10 training retune (Rodrigo, Dec 16, 2026): both fist gains at
+// 20% of the Lab values above — pull 5 → 1, twist 0.5 → 0.1
+const VR_FIST_PULL_GAIN = 1;
+const VR_FIST_TWIST_GAIN = 0.1;
+(function buildVRRealHands() {
+  for (let i = 0; i < 2; i++) {
+    let space = null;
+    try { space = renderer.xr.getHand(i); } catch (e) { space = null; }
+    if (!space) continue;
+    // child of the rig, like the controllers: rig moves (viewpoint
+    // jumps, stick turns, fist pulls) carry the hands too
+    rig.add(space);
+    const palm = new THREE.Mesh(vrHandPalmGeo, vrHandPalmMat);
+    palm.visible = false;
+    space.add(palm);
+    const entry = {
+      space: space, palm: palm, palmGeoBuilt: false,
+      handedness: null, tracked: false, pinching: false,
+      // this frame's joint poses, read directly from the XR frame
+      // by vrHandRefreshFrameJoints (vrHandJoint's primary source)
+      frameJoints: null, frameJointCount: 0,
+      // did the last frame refresh find a live hand input source
+      // for this side in the session
+      handSourceLive: false,
+      // hands32: the page's own pinch detector's hysteresis state
+      // and its last measured tip-gap ratio — a frame that cannot
+      // measure holds the state instead of dropping it
+      pinchRatioOn: false, pinchRatio: null,
+      // fist state: the hysteresis-held classifier output; the
+      // anchor is the wrist's raw position on the previous fisted
+      // frame (re-anchored every frame, so a tracking snap is
+      // absorbed by the anchor instead of yanking the world); the
+      // yaw anchor is the fisted hand's palm heading (twist turn)
+      fist: false, fistAnchored: false,
+      fistAnchor: new THREE.Vector3(),
+      fistYawAnchor: null,
+      // visibility-gate state: the frozen-pose detector's
+      // bookkeeping (see vrHandGateOk)
+      gateSig: null, gateSame: 0, gateSince: 0,
+      // the capsule segments, built lazily from the first tracked
+      // frame, and the smoothed joint positions they fit to
+      segs: [], smooth: {}, segsBuilt: false
+    };
+    (function (en) {
+      en.space.addEventListener("connected", function (e) {
+        en.handedness = e && e.data ? e.data.handedness : null;
+        if (en.handedness === "left" || en.handedness === "right") {
+          vrRealHandsBySide[en.handedness] = en;
+        }
+      });
+      en.space.addEventListener("disconnected", function () {
+        en.tracked = false;
+        en.pinching = false;
+        en.pinchRatioOn = false;
+        en.pinchRatio = null;
+        en.gateSig = null;
+        en.gateSame = 0;
+        en.fist = false;
+        en.fistAnchored = false;
+        en.fistYawAnchor = null;
+        const P = (en.handedness === "left" || en.handedness === "right") ? handPtrs[en.handedness] : null;
+        if (P) { P.pinch = false; P._hasTip = false; P._hasRay = false; }
+      });
+    })(entry);
+    vrRealHands.push(entry);
+  }
+})();
+/* ---- the two hand pointers the training routes on ---- */
+const handPtrs = { left: null, right: null };
+['left', 'right'].forEach(function (side, i) {
+  const P = { kind: 'hand', idx: i, side: side, obj: null, pinch: false, select: false,
+              _tip: new THREE.Vector3(), _dir: new THREE.Vector3(),
+              _hasTip: false, _hasRay: false };
+  pointers.push(P);
+  handPtrs[side] = P;
+});
+const _hwTip = new THREE.Vector3(), _hwDistal = new THREE.Vector3();
+// feed one hand pointer from its entry's raw joints: fingertip
+// world position (pointerTip / target tests) and the index-finger
+// ray (distal -> tip), converted out of the rig frame the joints
+// are read in — the same composition the old build used
+function feedHandPointer(en) {
+  const P = (en.handedness === "left" || en.handedness === "right") ? handPtrs[en.handedness] : null;
+  if (!P) return null;
+  const tipJ = vrHandJoint(en, "index-finger-tip");
+  if (!tipJ) { P._hasTip = false; P._hasRay = false; return P; }
+  _hwTip.copy(tipJ.position).applyMatrix4(rig.matrixWorld);
+  P._tip.copy(_hwTip); P._hasTip = true;
+  const disJ = vrHandJoint(en, "index-finger-distal");
+  if (disJ) {
+    _hwDistal.copy(disJ.position).applyMatrix4(rig.matrixWorld);
+    P._dir.copy(_hwTip).sub(_hwDistal);
+    if (P._dir.lengthSq() > 1e-8) { P._dir.normalize(); P._hasRay = true; }
+    else P._hasRay = false;
+  } else P._hasRay = false;
+  return P;
+}
+function releaseHandPointer(en) {
+  const P = (en.handedness === "left" || en.handedness === "right") ? handPtrs[en.handedness] : null;
+  if (P) { P.pinch = false; P._hasTip = false; P._hasRay = false; }
+  return P;
+}
+/* ---- the per-frame pass (the Lab's updateVRRealHands, trimmed
+   to this page: no pinch-hold jumps, no fist grab — the pinch
+   edge and the fist pull/twist are what the training takes) ---- */
+function updateVRRealHands(now, frame) {
+  try {
+    if (!frame) return;
+    // hands11: snapshot the head pose for this pass's gates
+    vrGateHeadPos.copy(camera.position);
+    vrGateHeadQuat.copy(camera.quaternion);
+    rig.updateMatrixWorld();
+    for (let i = 0; i < vrRealHands.length; i++) {
+      try { updateOneVRHand(vrRealHands[i], now, frame); }
+      catch (e) { /* one bad hand must not take the other down */ }
+    }
+  } catch (e) { /* hand tracking is best-effort: never break the frame */ }
+}
+function updateOneVRHand(en, now, frame) {
+  // refresh this hand's live frame joints first — every read
+  // below (wrist, gate, classifiers, rendering) prefers them
+  vrHandRefreshFrameJoints(en, frame);
+  const wrist = vrHandJoint(en, "wrist");
+  // the hand space is visible exactly while three.js has fresh
+  // joint poses for it; tracked also when the live frame source
+  // has the wrist (vrHandJoint prefers it) — and when the frame
+  // is what tracks the hand, show the space so the rebuilt hand
+  // renders from those joints
+  const trackedNow = !!((en.space.visible && wrist && wrist.visible) ||
+                        (en.frameJoints && wrist && wrist.visible));
+  if (trackedNow && en.frameJoints) en.space.visible = true;
+  en.tracked = trackedNow;
+  if (!trackedNow) {
+    en.fist = false; en.fistAnchored = false; en.fistYawAnchor = null;
+    en.gateSig = null; en.gateSame = 0;
+    en.pinchRatioOn = false;
+    en.palm.visible = false;
+    for (let si2 = 0; si2 < en.segs.length; si2++) en.segs[si2].mesh.visible = false;
+    releaseHandPointer(en);
+    return;
+  }
+  // smoothed joint positions (visual only): a short lerp takes
+  // the camera-tracking shimmer out of the rebuilt hand; a big
+  // jump — tracking just regained — snaps instead of gliding.
+  // Pinch, fist and everything else read the raw poses, never these.
+  for (let j = 0; j < VR_HAND_JOINTS.length; j++) {
+    const jn = VR_HAND_JOINTS[j];
+    const jo = vrHandJoint(en, jn);
+    if (!jo) continue;
+    const sj = en.smooth[jn];
+    if (!sj) en.smooth[jn] = jo.position.clone();
+    else if (sj.distanceToSquared(jo.position) > 0.0025) sj.copy(jo.position);
+    else sj.lerp(jo.position, 0.5);
+  }
+  // capsule segments: built once (vrHandBuildSegs), then fitted
+  // between their two smoothed joints — position at the midpoint,
+  // Y axis along the bone, length scale ~1 (bone length is
+  // constant; it only soaks up measurement noise)
+  if (!en.segsBuilt) vrHandBuildSegs(en);
+  if (en.segsBuilt) {
+    for (let si = 0; si < en.segs.length; si++) {
+      const sg = en.segs[si];
+      const pa2 = en.smooth[sg.a], pb2 = en.smooth[sg.b];
+      if (!pa2 || !pb2) { sg.mesh.visible = false; continue; }
+      vrHandV1.copy(pa2).add(pb2).multiplyScalar(0.5);
+      vrHandV2.copy(pb2).sub(pa2);
+      const dl = vrHandV2.length();
+      if (dl < 1e-6) { sg.mesh.visible = false; continue; }
+      sg.mesh.position.copy(vrHandV1);
+      sg.mesh.quaternion.setFromUnitVectors(VR_HAND_UP, vrHandV2.multiplyScalar(1 / dl));
+      sg.mesh.scale.set(1, Math.min(1.15, Math.max(0.85, dl / sg.len)), 1);
+      sg.mesh.visible = true;
+    }
+  }
+  // palm volume: centred between the wrist and the knuckle row
+  // and sized from the actual joint spread — the same formulas
+  // vrHandPalmFrame fits the baked geometry with
+  const sim = en.smooth["index-finger-metacarpal"];
+  const smm = en.smooth["middle-finger-metacarpal"];
+  const spm = en.smooth["pinky-finger-metacarpal"];
+  const swr = en.smooth["wrist"];
+  if (sim && smm && spm && swr) {
+    vrHandV1.copy(sim).add(smm).add(spm).multiplyScalar(1 / 3);
+    vrHandV2.copy(sim).sub(spm);
+    vrHandV3.copy(vrHandV1).sub(swr);
+    if (vrHandV2.lengthSq() > 1e-8 && vrHandV3.lengthSq() > 1e-8) {
+      const pwid = vrHandV2.length() * 1.19;
+      const plen = vrHandV3.length() * 1.04;
+      // centred a touch toward the wrist, so the volume sits as
+      // the back of the hand and does not swallow the knuckle row
+      en.palm.position.copy(swr).addScaledVector(vrHandV3, 0.47);
+      vrHandV2.normalize(); vrHandV3.normalize();
+      vrHandY.crossVectors(vrHandV3, vrHandV2);
+      vrHandX.crossVectors(vrHandY, vrHandV3);
+      vrHandM.makeBasis(vrHandX, vrHandY, vrHandV3);
+      en.palm.quaternion.setFromRotationMatrix(vrHandM);
+      // hands7: the thickness factor and clamps come from
+      // Rodrigo's hand model (his palm slab / palm width)
+      en.palm.scale.set(pwid, Math.min(0.0581, Math.max(0.0330, pwid * 0.522)), plen);
+      en.palm.visible = true;
+    } else en.palm.visible = false;
+  } else en.palm.visible = false;
+  // the visibility gate for this frame (vrHandGateOk also keeps
+  // the frozen-pose bookkeeping; it runs exactly once per tracked
+  // frame). A hand outside the view cone or reporting a frozen
+  // pose reads as an open hand below, so a lost or unseen hand
+  // can never drag the world or turn the view.
+  const gateOk = vrHandGateOk(en, now);
+  // the fist classifier: the gate's verdict first, exactly as the
+  // Lab reads it — gated off, the hand is no fist at all
+  const fistNow = !gateOk ? false : vrHandFistState(en, en.fist);
+  if (fistNow !== null) en.fist = fistNow;
+  // hands28: the fist WORLD-PULL — the wrist's translation drags
+  // the world on the floor plane: pull the hand toward you and
+  // the world comes with it. hands29: the delta is ROTATED by the
+  // rig's yaw before it is applied (the wrist positions are
+  // reference-frame; rig.position is scene space, and the two
+  // frames differ by exactly the yaw — in this page the yaw lives
+  // in player.yaw, mirrored into rig.rotation.y every frame), at
+  // the fist's own gain. The TURN lives in the hand's TWIST: the
+  // palm heading (wrist -> middle knuckle, floor-projected) turns
+  // the view. In the Lab the pull also stands down while a fist
+  // holds a piece, while a piece is within grab reach, and while
+  // a controller world-drag is active — none of those exist in
+  // this page, so here the fist alone decides.
+  if (en.fist && wrist) {
+    // this frame's palm heading, when the two smoothed joints it
+    // needs exist — wrist -> middle KNUCKLE (the long baseline:
+    // joint noise swings the heading least there)
+    let fistHeading = null;
+    const smW = en.smooth["wrist"], smM = en.smooth["middle-finger-phalanx-proximal"];
+    if (smW && smM) {
+      const fhX = smM.x - smW.x, fhZ = smM.z - smW.z;
+      if (fhX * fhX + fhZ * fhZ > 1e-6) fistHeading = Math.atan2(fhX, fhZ);
+    }
+    if (!en.fistAnchored) {
+      en.fistAnchor.copy(wrist.position);
+      en.fistAnchored = true;
+      en.fistYawAnchor = fistHeading;
+    } else {
+      vrHandDelta.copy(wrist.position).sub(en.fistAnchor);
+      en.fistAnchor.copy(wrist.position);
+      // a one-frame leap over ~20 cm is a tracking snap, not a
+      // pull: the anchor above already absorbed it, so don't
+      // move for it
+      if (vrHandDelta.lengthSq() < 0.04) {
+        const pullYaw = player.yaw;
+        const pullCos = Math.cos(pullYaw), pullSin = Math.sin(pullYaw);
+        const pullDx = pullCos * vrHandDelta.x + pullSin * vrHandDelta.z;
+        const pullDz = -pullSin * vrHandDelta.x + pullCos * vrHandDelta.z;
+        rig.position.x -= pullDx * VR_FIST_PULL_GAIN;
+        rig.position.z -= pullDz * VR_FIST_PULL_GAIN;
+        if (fistHeading !== null && en.fistYawAnchor !== null) {
+          let dYaw = fistHeading - en.fistYawAnchor;
+          while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+          while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+          // a twist under the 0.02 rad deadband is joint noise,
+          // not a turn: the anchor STAYS, so a slow deliberate
+          // twist still accumulates across frames until it
+          // crosses, and jitter never integrates into a phantom
+          // rotation. A snap-sized twist inside one frame is a
+          // tracking glitch: re-anchor, no turn.
+          if (Math.abs(dYaw) >= 0.5) en.fistYawAnchor = fistHeading;
+          else if (Math.abs(dYaw) >= 0.02) {
+            // hands30: SUBTRACTED — the twist turn is inverted
+            // at Rodrigo's word (the pull above is untouched:
+            // "o arraste está ótimo")
+            player.yaw -= dYaw * VR_FIST_TWIST_GAIN;
+            en.fistYawAnchor = fistHeading;
+          }
+        }
+      }
+    }
+  } else { en.fistAnchored = false; en.fistYawAnchor = null; }
+  // hands32: the pinch is the library's signal OR the page's own
+  // scale-relative detector's — either one saying "pinching" is
+  // a pinch. The ratio state holds through frames that cannot
+  // measure (the detector's null); a tracking dropout cleared
+  // it at the top of this pass.
+  const pinchRatioNow = vrHandPinchState(en, en.pinchRatioOn);
+  if (pinchRatioNow !== null) en.pinchRatioOn = pinchRatioNow;
+  en.pinching = trackedNow &&
+    (!!(en.space.inputState && en.space.inputState.pinching) || en.pinchRatioOn);
+  // feed the training's hand pointer, then the activation edge.
+  // The fist takes precedence (the Lab's arbitration, hands18):
+  // a press whose other fingers have curled in is a fist
+  // forming, not a pinch — it never activates, and a fist
+  // engaging mid-press releases the held state the steps read
+  // through pointerHeld, so a grab lets go before the world moves.
+  const P = feedHandPointer(en);
+  if (P) {
+    const pressNow = en.pinching && !en.fist && !vrHandClosingFist(en);
+    if (pressNow && !P.pinch) pressStart(P);   // pinch START edge = press begins (hold-to-activate)
+    if (!pressNow && P.pinch) pressEnd(P);     // pinch released = press ends (hold cancels)
+    P.pinch = pressNow;
+  }
+}
+const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
+function pointerTip(P, out) {
+  if (P.kind === 'hand') {
+    // fingertip world position, refreshed every frame by updateVRRealHands()
+    if (P._hasTip) return out.copy(P._tip);
+    return null;
+  }
+  return P.obj.getWorldPosition(out);
+}
+function pointerRay(P, origin, dir) {
+  if (P.kind === 'hand') {
+    if (!P._hasRay) return false;
+    origin.copy(P._tip);
+    dir.copy(P._dir);   // index-finger direction (distal -> tip), world space
+    return true;
+  }
+  P.obj.getWorldPosition(origin);
+  P.obj.getWorldDirection(dir); dir.negate();   // controller -Z is forward
+  return true;
+}
+function pointerHeld(P) { return P.kind === 'hand' ? P.pinch : P.select; }
+
+/* ================= tiny tween helper ================= */
+const tweens = [];
+function tween(dur, fn, done) { tweens.push({ t: 0, dur: dur, fn: fn, done: done }); }
+function stepTweens(dt) {
+  for (let i = tweens.length - 1; i >= 0; i--) {
+    const tw = tweens[i];
+    tw.t += dt;
+    const k = Math.min(tw.t / tw.dur, 1);
+    tw.fn(k);
+    if (k >= 1) { tweens.splice(i, 1); if (tw.done) tw.done(); }
+  }
+}
+
+/* horn sound (WebAudio, created on first user gesture) */
+let audioCtx = null;
+function beep(freq, dur, delay) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = audioCtx.currentTime + (delay || 0);
+    const o = audioCtx.createOscillator(), gn = audioCtx.createGain();
+    o.type = 'square'; o.frequency.value = freq;
+    gn.gain.setValueAtTime(0.0001, t0);
+    gn.gain.exponentialRampToValueAtTime(0.12, t0 + 0.02);
+    gn.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(gn); gn.connect(audioCtx.destination);
+    o.start(t0); o.stop(t0 + dur + 0.05);
+  } catch (e) { /* audio is a bonus, never a blocker */ }
+}
+function hornSound() { beep(349, 0.35, 0); beep(440, 0.35, 0); }
+
+/* ================= voice guide (pre-generated Aria narration) =================
+   Clips live in audio/ (see audio-script.md for the exact spoken texts and
+   the file mapping). One clip at a time: starting a new one stops the
+   previous. Playback is attempted on step starts, target completions and
+   card events; browsers only allow it after a user gesture, so early
+   attempts may be silently refused — the Start / Enter VR clicks and every
+   press are gestures, and after the first one the clips flow. */
+const voice = { muted: false, cur: null, curName: '', cache: {}, lastHint: -1e9 };
+function playClip(name) {
+  if (!name || voice.muted) return;
+  stopClip();
+  let a = voice.cache[name];
+  if (!a) {
+    a = new Audio('audio/' + name + '.mp3');
+    a.preload = 'auto';
+    voice.cache[name] = a;
+  }
+  voice.cur = a; voice.curName = name;
+  try { a.currentTime = 0; const p = a.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+}
+function stopClip() {
+  if (voice.cur) {
+    try { voice.cur.pause(); voice.cur.currentTime = 0; } catch (e) {}
+    voice.cur = null; voice.curName = '';
+  }
+}
+function stepClipName(i) { return 'step-' + String(i + 1).padStart(2, '0'); }
+function noteClipName(i) { return 'note-' + String(i + 1).padStart(2, '0'); }
+/* Dec 16 (Rodrigo): when a NOTE appears, the note's own clip plays
+   first, then the instruction clip ('note-continue': "Pinch and hold
+   anywhere to continue.") — trainees did not know a note needs an
+   acknowledgement at all. The guide plays one clip at a time, so the
+   instruction is chained on the note clip's 'ended' event. */
+function playNoteClip(i) {
+  playClip(noteClipName(i));
+  const a = voice.cur;
+  if (!a) return;
+  const h = function () {
+    a.removeEventListener('ended', h);
+    if ((S.phase === 'noteBefore' || S.phase === 'noteAfter') && !voice.muted) playClip('note-continue');
+  };
+  a.addEventListener('ended', h);
+}
+function currentVoiceClip() {
+  if (S.phase === 'done') return 'complete';
+  if (!S.step) return null;
+  if (S.phase === 'noteBefore' || S.phase === 'noteAfter') return noteClipName(S.idx);
+  return stepClipName(S.idx);
+}
+function playCurrentVoice() { playClip(currentVoiceClip()); }
+function toggleVoiceMute() {
+  voice.muted = !voice.muted;
+  if (voice.muted) stopClip();
+  const b = document.getElementById('voiceBtn');
+  if (b) b.textContent = voice.muted ? '🔇 Voice off' : '🔊 Voice on';
+  if (S.step) refreshCard();   // redraws the card's speaker glyph
+}
+document.getElementById('voiceBtn').addEventListener('click', toggleVoiceMute);
+
+/* ================= training state ================= */
+const S = {
+  idx: -1,            // current step index (0-based)
+  phase: 'action',    // 'noteBefore' | 'action' | 'noteAfter' | 'done'
+  step: null,
+  feedback: '',
+  busy: false,        // an animation/timer owns the current sub-action
+};
+const hud = {
+  el: document.getElementById('hud'),
+  kicker: document.getElementById('hudKicker'),
+  title: document.getElementById('hudTitle'),
+  text: document.getElementById('hudText'),
+  fb: document.getElementById('hudFb'),
+  bar: document.getElementById('hudBar'),
+};
+function meshTarget(name, hitPad) {
+  const m = PARTS[name];
+  return { kind: 'mesh', mesh: m, name: name, hitPad: hitPad || 0.03, done: false };
+}
+function pointTarget(local, radius, hlR) {
+  const world = tugRoot.localToWorld(local.clone());
+  return { kind: 'point', center: world, radius: radius || 0.09, hlR: hlR, done: false };
+}
+
+/* interaction targets are rebuilt per step; each target: {kind, mesh|center, radius, done, id} */
+let activeTargets = [];
+function currentTarget() {
+  for (let i = 0; i < activeTargets.length; i++) if (!activeTargets[i].done) return activeTargets[i];
+  return null;
+}
+
+function refreshCard(extra) {
+  const st = S.step;
+  if (!st) return;
+  const note = (S.phase === 'noteBefore') ? st.noteBefore : (S.phase === 'noteAfter' ? st.noteAfter : null);
+  const doneAll = S.phase === 'done';
+  const o = {
+    note: !!note,
+    kicker: doneAll ? 'MODULE 1 · COMPLETE' : (note ? 'NOTE — PLEASE READ' : ('MODULE 1 · STEP ' + (S.idx + 1) + ' OF 13')),
+    title: doneAll ? 'Module 1 complete' : (note ? st.title : st.title),
+    text: doneAll ? COMPLETION_TEXT : (note ? note : (st.cardText ? st.cardText() : st.text)),
+    feedback: S.feedback || '',
+    check: !!S.feedback && !note,
+    footer: doneAll ? 'Hold a pinch on this card to run the module again.' :
+      (note ? 'Pinch and hold anywhere to continue.' : 'Do the action on the tugger to continue.'),
+  };
+  if (extra) Object.assign(o, extra);
+  drawCard(o);
+  hud.el.style.display = 'block';
+  hud.kicker.textContent = o.kicker;
+  hud.title.textContent = o.title;
+  hud.text.textContent = o.text;
+  hud.fb.textContent = o.feedback ? '✓ ' + o.feedback : '';
+  hud.fb.style.display = o.feedback ? 'block' : 'none';
+  hud.bar.style.width = ((S.idx + (S.phase === 'done' ? 1 : 0)) / 13 * 100) + '%';
+}
+const COMPLETION_TEXT = 'Pre-operation inspection done · start-up done · e-stops tested · ' +
+  'steering homed · stop fields tested · connected to Fleet Central. ' +
+  'Next in the full course: Module 2 — Safety Field Coverage and Navigation.';
+
+function startStep(i) {
+  S.idx = i; S.feedback = ''; S.busy = false;
+  S.step = STEPS[i];
+  activeTargets = [];
+  if (S.step.setup) S.step.setup();
+  S.phase = S.step.noteBefore ? 'noteBefore' : 'action';
+  refreshCard();
+  if (S.phase === 'noteBefore') playNoteClip(i); else playClip(stepClipName(i));
+}
+function completeStep() {
+  const st = S.step;
+  if (st.teardown) st.teardown();
+  if (st.noteAfter && S.phase !== 'noteAfter') {
+    S.phase = 'noteAfter';
+    refreshCard();
+    playNoteClip(S.idx);
+    return;
+  }
+  if (S.idx >= STEPS.length - 1) {
+    S.phase = 'done';
+    activeTargets = [];
+    refreshCard();
+    playClip('complete');
+    return;
+  }
+  startStep(S.idx + 1);
+}
+function advanceSub(feedback) {
+  if (feedback) S.feedback = feedback;
+  const t = currentTarget();
+  if (!t) { completeStep(); return; }
+  refreshCard();
+}
+
+/* wrong-part feedback: shake the card, keep the instruction, speak the hint
+   (throttled — at most once per 3 s, so repeated wrong holds can't spam it) */
+function wrongPart() {
+  cardShakeT = 0.45;
+  beep(140, 0.12, 0);
+  const now = performance.now();
+  if (now - voice.lastHint > 3000) { voice.lastHint = now; playClip('hint-wrong'); }
+}
+
+/* ================= activation routing ================= */
+const _rp = new THREE.Vector3();
+/* closest point of the ray to `center` when it passes within maxDist, else null */
+function rayPassPoint(origin, dir, center, maxDist) {
+  _v1.copy(center).sub(origin);
+  const d = _v1.dot(dir);
+  if (d < 0) return null;
+  _rp.copy(origin).addScaledVector(dir, d);
+  return _rp.distanceTo(center) < maxDist ? _rp : null;
+}
+function targetHitByRay(t, origin, dir) {
+  raycaster.set(origin, dir);
+  raycaster.far = 6;
+  if (t.kind === 'mesh') {
+    if (raycaster.intersectObject(t.mesh, false).length > 0) return true;
+    // enlarged fallback: the ray passes near the part's centre (small parts
+    // like the green Start button are hard to hit with an exact raycast)
+    _hb.setFromObject(t.mesh);
+    _hb.getCenter(_hc); _hb.getSize(_hs);
+    return !!rayPassPoint(origin, dir, _hc, _hs.length() * 0.5 + (t.hitPad || 0.03));
+  }
+  if (t.kind === 'ring') {
+    if (ringBallActive(t) && rayPassPoint(origin, dir, pinchBallState.pos, PINCH_BALL_R + 0.05)) return true;
+    if (raycaster.intersectObject(t.ring.grp, true).length > 0) return true;
+    return !!rayPassPoint(origin, dir, t.center, t.radius);
+  }
+  if (t.kind === 'panel') {
+    const hp = panelPlaneHit(origin, dir);
+    if (!hp) return false;
+    const uv = panelUVFromWorld(hp);
+    return Math.abs(uv.u - t.u) <= t.du && Math.abs(uv.v - t.v) <= t.dv;
+  }
+  // point target: ray passes within radius of the centre
+  return !!rayPassPoint(origin, dir, t.center, t.radius + 0.05);
+}
+function targetHitByTip(t, tip) {
+  if (!tip) return false;
+  if (t.kind === 'mesh') {
+    _hb.setFromObject(t.mesh);
+    return _hb.distanceToPoint(tip) < 0.075 + (t.hitPad || 0);
+  }
+  if (t.kind === 'panel') {
+    const uv = panelUVFromWorld(tip);
+    return uv.dist < 0.15 && Math.abs(uv.u - t.u) <= t.du && Math.abs(uv.v - t.v) <= t.dv;
+  }
+  if (t.kind === 'ring' && ringBallActive(t) && tip.distanceTo(pinchBallState.pos) < PINCH_BALL_R + 0.06) return true;
+  return tip.distanceTo(t.center) < t.radius + 0.06;
+}
+/* like the tests above, but returns the AIM POINT (where the clock sits)
+   when the press is on the target, else null */
+function aimHit(t, origin, dir, hasRay, tip) {
+  if (hasRay) {
+    raycaster.set(origin, dir);
+    raycaster.far = 6;
+    if (t.kind === 'mesh') {
+      const h = raycaster.intersectObject(t.mesh, false);
+      if (h.length) return h[0].point;
+      _hb.setFromObject(t.mesh);
+      _hb.getCenter(_hc); _hb.getSize(_hs);
+      const rp = rayPassPoint(origin, dir, _hc, _hs.length() * 0.5 + (t.hitPad || 0.03));
+      if (rp) return rp.clone();
+    } else if (t.kind === 'ring') {
+      if (ringBallActive(t)) {
+        const bp = rayPassPoint(origin, dir, pinchBallState.pos, PINCH_BALL_R + 0.05);
+        if (bp) return bp.clone();
+      }
+      const h = raycaster.intersectObject(t.ring.grp, true);
+      if (h.length) return h[0].point;
+      const rp = rayPassPoint(origin, dir, t.center, t.radius);
+      if (rp) return rp.clone();
+    } else if (t.kind === 'panel') {
+      const hp = panelPlaneHit(origin, dir);
+      if (hp) {
+        const uv = panelUVFromWorld(hp);
+        if (Math.abs(uv.u - t.u) <= t.du && Math.abs(uv.v - t.v) <= t.dv) return hp;
+      }
+    } else {   // point
+      const rp = rayPassPoint(origin, dir, t.center, t.radius + 0.05);
+      if (rp) return rp.clone();
+    }
+  }
+  if (tip && targetHitByTip(t, tip)) return tip.clone();
+  return null;
+}
+/* aim on the instruction card: { point, zone } — zone is 'speaker' (the
+   mute glyph), 'title' (the header band: quick tap replays the voice clip)
+   or 'body' (the hold-to-continue area in NOTE / done phases) */
+function cardAim(origin, dir, hasRay, tip) {
+  if (hasRay) {
+    raycaster.set(origin, dir);
+    raycaster.far = 6;
+    const h = raycaster.intersectObject(cardMesh, false);
+    if (h.length) {
+      let zone = 'body';
+      if (h[0].uv) {
+        if (h[0].uv.y > 0.845 && h[0].uv.x > 0.85 && h[0].uv.x < 0.945) zone = 'speaker';
+        else if (h[0].uv.y > 0.845) zone = 'title';
+      }
+      return { point: h[0].point, zone: zone };
+    }
+  }
+  if (tip && tip.distanceTo(cardMesh.position) < 0.34) return { point: tip.clone(), zone: 'body' };
+  return null;
+}
+function anyPartHitByRay(origin, dir) {
+  raycaster.set(origin, dir);
+  raycaster.far = 6;
+  const meshes = [];
+  for (const k in PARTS) meshes.push(PARTS[k]);
+  return raycaster.intersectObjects(meshes, false).length > 0;
+}
+function cardHitByRay(origin, dir) {
+  raycaster.set(origin, dir);
+  raycaster.far = 6;
+  return raycaster.intersectObject(cardMesh, false).length > 0;
+}
+function onActivate(P) {
+  if (!modelReady || S.idx < 0) return;
+  const origin = new THREE.Vector3(), dir = new THREE.Vector3();
+  const hasRay = pointerRay(P, origin, dir);
+  const tip = pointerTip(P, new THREE.Vector3());
+  // NOTE cards and the completion card are acknowledged by tapping the card itself
+  if (S.phase === 'noteBefore' || S.phase === 'noteAfter' || S.phase === 'done') {
+    const tipNearCard = tip && tip.distanceTo(cardMesh.position) < 0.34;
+    if ((hasRay && cardHitByRay(origin, dir)) || tipNearCard) {
+      if (S.phase === 'done') { restartModule(); return; }
+      if (S.phase === 'noteBefore') { S.phase = 'action'; refreshCard(); }
+      else completeStep();
+    }
+    return;
+  }
+  const st = S.step;
+  if (st && st.customActivate && st.customActivate(P, origin, dir, tip)) return;
+  const t = currentTarget();
+  if (t) {
+    const hit = (hasRay && targetHitByRay(t, origin, dir)) || targetHitByTip(t, tip);
+    if (hit) { if (st.onTarget) st.onTarget(t, P); return; }
+  }
+  // hit the tugger, but not the highlighted part -> gentle correction
+  if (hasRay && anyPartHitByRay(origin, dir)) wrongPart();
+}
+function restartModule() {
+  // reset vehicle state
+  goi.screen = 'off'; goi.estop = null; goi.wifi = false; goi.fleet = false; goi.bootP = 0;
+  drawScreen();
+  stackMode = 'off'; setStack({});
+  if (keyPivot) { keyPivot.quaternion.identity(); }
+  if (estopPivot) { estopPivot.quaternion.identity(); estopPivot.position.copy(estopPivot.userData.homePos); }
+  if (wheelSpin) wheelSpin.rotation.z = 0;
+  startStep(0);
+}
+
+/* ================= hold-to-activate: the 1-second pinch-hold =================
+   Rodrigo's word after his Quest test: a tap is too easy to miss and too
+   easy to fire by accident — "o tap pode ser pinch por 2 segundos no
+   lugar certo com reloginho". Every tap-style activation (rings, sensors,
+   camera pairs, battery points, panel taps, the green Start button,
+   NOTE-card acknowledgements, the completion-card restart) now completes
+   only after the press is held on the correct target for a continuous
+   HOLD_MS, with the little clock — the Academy Walkthrough's reloginho,
+   same colours: a faint full ring with the elapsed fraction drawn over
+   it in the deeper blue, clockwise from the top — filling at the aim
+   point. Releasing the press or drifting off the target resets the
+   progress. A press that starts on a WRONG tugger part shakes the card
+   immediately (no clock). The two drags (step 8 steering, step 12 test
+   object) are not taps: their grabs still start on the press edge via
+   the steps' customActivate, exactly as before. */
+const HOLD_MS = 1000;   // Dec 17, 2026 (Rodrigo): every pinch-hold on this page is 1 second
+const hold = { active: false, P: null, kind: null, target: null, t: 0, aim: new THREE.Vector3() };
+const clockCanvas = document.createElement('canvas');
+clockCanvas.width = clockCanvas.height = 256;
+const clockCtx = clockCanvas.getContext('2d');
+const clockTex = new THREE.CanvasTexture(clockCanvas);
+clockTex.colorSpace = THREE.SRGBColorSpace;
+const clockSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: clockTex, transparent: true, depthTest: false, depthWrite: false }));
+clockSprite.scale.set(0.075, 0.075, 1);
+clockSprite.renderOrder = 30;
+clockSprite.visible = false;
+scene.add(clockSprite);
+let clockDrawnQ = -1;
+function drawClock(p) {
+  const q = Math.round(Math.min(p, 1) * 48);   // quantized: redraw at most 48 times per hold
+  if (q === clockDrawnQ) return;
+  clockDrawnQ = q;
+  const g = clockCtx, cx = 128, cy = 128, rr = 92;
+  g.clearRect(0, 0, 256, 256);
+  g.beginPath(); g.arc(cx, cy, 118, 0, Math.PI * 2);
+  g.fillStyle = 'rgba(13,27,38,0.45)'; g.fill();
+  g.beginPath(); g.arc(cx, cy, rr, 0, Math.PI * 2);
+  g.lineWidth = 26; g.strokeStyle = 'rgba(189,215,238,0.45)'; g.stroke();
+  if (p > 0) {
+    g.beginPath(); g.arc(cx, cy, rr, -Math.PI / 2, -Math.PI / 2 + Math.min(p, 1) * Math.PI * 2);
+    g.strokeStyle = '#2f6db3'; g.stroke();
+  }
+  clockTex.needsUpdate = true;
+}
+function showClock(point, p) {
+  drawClock(p);
+  clockSprite.position.copy(point);
+  _v3.copy(camera.position).sub(point);   // float the ring a touch toward the viewer
+  if (_v3.lengthSq() > 1e-6) clockSprite.position.addScaledVector(_v3.normalize(), 0.035);
+  clockSprite.visible = true;
+}
+function hideClock() { clockSprite.visible = false; clockDrawnQ = -1; }
+function beginHold(P, kind, target, aimPoint) {
+  hold.active = true; hold.P = P; hold.kind = kind; hold.target = target || null; hold.t = 0;
+  if (aimPoint) hold.aim.copy(aimPoint);
+  showClock(hold.aim, 0);
+}
+function endHold() {
+  hold.active = false; hold.P = null; hold.target = null; hold.t = 0;
+  hideClock();
+}
+function fireHold() {
+  const kind = hold.kind, t = hold.target, P = hold.P;
+  endHold();
+  if (kind === 'card' || kind === 'note') {
+    if (S.phase === 'done') { restartModule(); return; }
+    if (S.phase === 'noteBefore') { S.phase = 'action'; refreshCard(); playClip(stepClipName(S.idx)); }
+    else completeStep();
+    return;
+  }
+  const st = S.step;
+  if (st && st.onTarget && t) st.onTarget(t, P);
+}
+const _ho = new THREE.Vector3(), _hd = new THREE.Vector3(), _htip = new THREE.Vector3();
+let lastMouseEvt = { clientX: Math.floor(window.innerWidth / 2), clientY: Math.floor(window.innerHeight / 2) };
+function updateHold(dt) {
+  if (!hold.active) return;
+  const P = hold.P;
+  if (!P || !pointerHeld(P)) { endHold(); return; }
+  if (P.kind === 'mouse') mouseRay(lastMouseEvt, P);
+  const hasRay = pointerRay(P, _ho, _hd);
+  const tip = pointerTip(P, _htip);
+  let aim = null;
+  if (hold.kind === 'card') {
+    const ca = cardAim(_ho, _hd, hasRay, tip);
+    if (ca) aim = ca.point;
+  } else if (hold.kind === 'note') {
+    aim = tip || hold.aim;   // anywhere counts: the clock rides the pinch
+  } else {
+    const t = hold.target;
+    if (!t || t.done || currentTarget() !== t) { endHold(); return; }
+    aim = aimHit(t, _ho, _hd, hasRay, tip);
+  }
+  if (!aim) { endHold(); return; }   // drifted off the target: progress resets
+  hold.aim.copy(aim);
+  hold.t += dt * 1000;
+  showClock(hold.aim, hold.t / HOLD_MS);
+  if (hold.t >= HOLD_MS) fireHold();
+}
+/* card quick-tap bookkeeping: a SHORT press on the card's title replays
+   the current voice clip; on the speaker glyph it toggles mute. A long
+   press is the hold above, never a quick tap. */
+const cardPress = { P: null, zone: null, t0: 0 };
+/* panel quick-tap (Dec 16): on panel-based steps a SHORT press released
+   while still on the panel item clicks it directly — the 1-second hold
+   remains as the fallback (the hold starts as usual in pressStart). */
+const panelPress = { P: null, target: null, t0: 0 };
+let suppressMouseWrong = false;   // a mouse release that just clicked a panel item is not a wrong tap
+/* visual feedback for a panel click: flash the item's region on the GOI
+   overlay. Regions outside the screen area (soft keys, keypad) get no
+   flash — there the screen advancing is the feedback. */
+function flashPanelTarget(t) {
+  const SU0 = 0.175, SU1 = 0.665, SV0 = 0.455, SV1 = 0.865;   // the screen's rect in panel (u, v), as in buildPanelGear
+  const cx = (t.u - SU0) / (SU1 - SU0), cy = (SV1 - t.v) / (SV1 - SV0);
+  if (cx < -0.1 || cx > 1.1 || cy < -0.1 || cy > 1.1) return;
+  const hw = Math.max((t.du || 0.08) / (SU1 - SU0), 0.11) / 2;
+  const hh = Math.max((t.dv || 0.06) / (SV1 - SV0), 0.11) / 2;
+  const f = { x: Math.max(0, (cx - hw)) * 512, y: Math.max(0, (cy - hh)) * 400,
+              w: Math.min(1, hw * 2) * 512, h: Math.min(1, hh * 2) * 400 };
+  goi.flash = f;
+  drawScreen();
+  tween(0.65, function () {}, function () { if (goi.flash === f) { goi.flash = null; drawScreen(); } });
+}
+function pressStart(P) {
+  if (!modelReady || S.idx < 0) return;
+  if (P.kind === 'mouse') mouseRay(lastMouseEvt, P);
+  const hasRay = pointerRay(P, _ho, _hd);
+  const tip = pointerTip(P, _htip);
+  const ca = cardAim(_ho, _hd, hasRay, tip);
+  cardPress.P = P; cardPress.zone = ca ? ca.zone : null; cardPress.t0 = performance.now();
+  panelPress.P = null; panelPress.target = null;
+  if (hold.active) return;
+  if (S.phase === 'noteBefore' || S.phase === 'noteAfter') {
+    // Dec 16 (Rodrigo): trainees did not realise a NOTE had to be
+    // acknowledged on the card itself — a 2 s pinch-hold ANYWHERE now
+    // dismisses it, the clock riding the pinch point. Tapping or
+    // holding on the card itself still works too.
+    let aim = tip || null;
+    if (!aim && hasRay) aim = _ho.clone().addScaledVector(_hd, 0.8);
+    if (!aim) aim = cardMesh.position.clone();
+    beginHold(P, 'note', null, aim);
+    return;
+  }
+  if (S.phase === 'done') {
+    if (ca) beginHold(P, 'card', null, ca.point);
+    return;
+  }
+  const st = S.step;
+  if (st && st.customActivate && st.customActivate(P, _ho, _hd, tip)) return;   // the drags grab here
+  const t = currentTarget();
+  if (t) {   // (the steering wheel was drag-only and excluded here until Dec 16; it now completes by hold like every other target)
+    const aim = aimHit(t, _ho, _hd, hasRay, tip);
+    if (aim) {
+      if (t.kind === 'panel') { panelPress.P = P; panelPress.target = t; panelPress.t0 = performance.now(); }
+      beginHold(P, 'target', t, aim); return;
+    }
+  }
+  // a press starting on a wrong tugger part: immediate gentle correction, no clock.
+  // (The mouse gets this on release instead — a press there may be a look-drag.)
+  if (P.kind !== 'mouse' && hasRay && anyPartHitByRay(_ho, _hd)) wrongPart();
+}
+function pressEnd(P) {
+  // panel quick-tap: a short press released while still on the panel item
+  // clicks it — fire the step's handler now and cancel the fallback hold
+  if (panelPress.P === P && panelPress.target) {
+    const pt = panelPress.target;
+    const quick = performance.now() - panelPress.t0 < 500;
+    panelPress.P = null; panelPress.target = null;
+    if (quick && S.phase === 'action' && !pt.done && currentTarget() === pt) {
+      if (P.kind === 'mouse') mouseRay(lastMouseEvt, P);
+      const hasRay2 = pointerRay(P, _ho, _hd);
+      const tip2 = pointerTip(P, _htip);
+      if (aimHit(pt, _ho, _hd, hasRay2, tip2)) {
+        if (hold.active && hold.P === P) endHold();
+        flashPanelTarget(pt);
+        const st2 = S.step;
+        if (st2 && st2.onTarget) st2.onTarget(pt, P);
+        suppressMouseWrong = true;
+      }
+    }
+  }
+  if (hold.active && hold.P === P) endHold();
+  if (cardPress.P === P) {
+    if (cardPress.zone && performance.now() - cardPress.t0 < 450) {
+      if (cardPress.zone === 'title') playCurrentVoice();
+      else if (cardPress.zone === 'speaker') toggleVoiceMute();
+    }
+    cardPress.P = null; cardPress.zone = null;
+  }
+}
+
+/* mouse fallback: press-and-hold = activation (the same 1 s hold as the
+   pinch and the trigger); drags on special objects are handled per-step,
+   and a press that moves becomes a look-drag and cancels the hold */
+const mousePtr = { kind: 'mouse', idx: -1, obj: null, pinch: false, select: false };
+let mouseDown = null;
+renderer.domElement.addEventListener('pointerdown', function (e) {
+  if (e.pointerType === 'touch') return;
+  lastMouseEvt = { clientX: e.clientX, clientY: e.clientY };
+  mouseDown = { x: e.clientX, y: e.clientY, t: performance.now() };
+  suppressMouseWrong = false;
+  const st = S.step;
+  if (st && st.mouseDown) st.mouseDown(e);
+  dragging = { x: e.clientX, y: e.clientY };
+  mousePtr.select = true;
+  pressStart(mousePtr);
+});
+window.addEventListener('pointermove', function (e) {
+  lastMouseEvt = { clientX: e.clientX, clientY: e.clientY };
+  // a press that moves is a drag, not a hold: cancel the hold
+  if (hold.active && hold.P === mousePtr && mouseDown) {
+    const mdx = e.clientX - mouseDown.x, mdy = e.clientY - mouseDown.y;
+    if (mdx * mdx + mdy * mdy > 36) endHold();
+  }
+  const st = S.step;
+  if (mouseDown && st && st.mouseMove && st.mouseMove(e)) {
+    if (hold.active && hold.P === mousePtr) endHold();
+    dragging = null; return;
+  }
+  if (!dragging) return;
+  player.yaw -= (e.clientX - dragging.x) * 0.0042;
+  player.pitch -= (e.clientY - dragging.y) * 0.0042;
+  player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch));
+  dragging = { x: e.clientX, y: e.clientY };
+});
+window.addEventListener('pointerup', function (e) {
+  const st = S.step;
+  if (st && st.mouseUp) st.mouseUp(e);
+  const wasDown = mouseDown;
+  pressEnd(mousePtr);
+  mousePtr.select = false;
+  if (wasDown) {
+    const dx = e.clientX - wasDown.x, dy = e.clientY - wasDown.y;
+    const quick = Math.sqrt(dx * dx + dy * dy) < 6 && performance.now() - wasDown.t < 500;
+    // a quick click that hit no target and no card zone, but did hit the
+    // tugger, is a wrong-part tap (the hold path corrects XR presses at once);
+    // a release that just clicked a panel item is none of that
+    if (quick && suppressMouseWrong) { suppressMouseWrong = false; }
+    else if (quick && modelReady && S.idx >= 0 && S.phase === 'action') {
+      mouseRay(e, mousePtr);
+      const t = currentTarget();
+      const onT = t ? aimHit(t, mousePtr._origin, mousePtr._dir, true, null) : null;
+      const onC = cardAim(mousePtr._origin, mousePtr._dir, true, null);
+      if (!onT && !onC && anyPartHitByRay(mousePtr._origin, mousePtr._dir)) wrongPart();
+    }
+  }
+  mouseDown = null;
+  dragging = null;
+});
+let dragging = null;
+const mouseNDC = new THREE.Vector2();
+function mouseRay(e, P) {
+  mouseNDC.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+  P._origin = P._origin || new THREE.Vector3();
+  P._dir = P._dir || new THREE.Vector3();
+  raycaster.setFromCamera(mouseNDC, camera);
+  P._origin.copy(raycaster.ray.origin);
+  P._dir.copy(raycaster.ray.direction);
+  return true;
+}
+/* pointerRay/pointerTip shims for the synthetic mouse pointer */
+const _origPointerRay = pointerRay, _origPointerTip = pointerTip;
+pointerRay = function (P, origin, dir) {
+  if (P.kind === 'mouse') { if (!P._dir) return false; origin.copy(P._origin); dir.copy(P._dir); return true; }
+  return _origPointerRay(P, origin, dir);
+};
+pointerTip = function (P, out) {
+  if (P.kind === 'mouse') return null;
+  return _origPointerTip(P, out);
+};
+
+/* ================= the 13 steps (Module 1 script) ================= */
+let STEPS = [];
+function finishTarget(t, fb) {
+  t.done = true;
+  if (fb) S.feedback = fb;
+  if (t.clip) playClip(t.clip);
+  if (currentTarget()) refreshCard(); else completeStep();
+}
+function multiOnTarget(t) { finishTarget(t, t.fb); }
+
+function buildSteps() {
+  /* ---- Step 1: walk-around stations ---- */
+  const ringDefs = [
+    { x: 0, z: -1.85, label: 'FRONT', fb: 'Front checked — no damage found. (1 of 4)' },
+    { x: -1.85, z: 0.15, label: 'LEFT', fb: 'Left side checked — no damage found. (2 of 4)' },
+    { x: 0, z: 1.85, label: 'REAR · HITCH', fb: 'Rear (hitch end) checked — no damage found. (3 of 4)' },
+    { x: 1.85, z: 0.15, label: 'RIGHT', fb: 'No damage found. Any finding goes on the checklist and is reported to a supervisor immediately.' },
+  ];
+  const rings = ringDefs.map(function (d) { return makeRing(d.x, d.z, d.label, 0x2f9df6); });
+
+  /* ---- Step 12 props (built once, shown only during the step) ---- */
+  const testObj = new THREE.Group();
+  const tob = part(new THREE.BoxGeometry(0.2, 0.2, 0.2), MAT.cardboard, 0, 0.13, 0, testObj);
+  part(new THREE.BoxGeometry(0.26, 0.03, 0.26), MAT.darkMetal, 0, 0.015, 0, testObj);
+  testObj.position.set(0, 0, -2.3);
+  testObj.visible = false;
+  scene.add(testObj);
+  const ledMat = new THREE.MeshStandardMaterial({ color: 0x1f9d4d, emissive: 0x1f9d4d, emissiveIntensity: 0.4, roughness: 0.4 });
+  const led = new THREE.Mesh(new THREE.SphereGeometry(0.02, 14, 12), ledMat);
+  led.position.set(-0.118, 0.31, -0.94);
+  led.visible = false;
+  scene.add(led);
+
+  STEPS = [
+    /* 1 — Walk around and inspect for damage (Guide p. 32) */
+    {
+      title: 'Walk around the GT10 and inspect for damage',
+      text: 'Go to each marked station — front, left side, rear, right side — and hold the pinch ' +
+        'on the ring for 1 second. ' +
+        'Look for signs of impact, especially to cameras or components. OSHA requires this inspection ' +
+        'before the GT10 is placed in service, and after each shift on around-the-clock operations.',
+      setup: function () {
+        activeTargets = rings.map(function (r, i) {
+          return { kind: 'ring', ring: r, center: r.center, radius: 0.5, fb: ringDefs[i].fb,
+                   clip: 'fb-01-' + (i + 1), done: false };
+        });
+        syncRings();
+      },
+      teardown: function () { rings.forEach(function (r) { r.grp.visible = false; }); },
+      onTarget: function (t) { t.ring.grp.visible = false; finishTarget(t, t.fb); syncRings(); },
+    },
+    /* 2 — Obstruction sensors */
+    {
+      title: 'Inspect the obstruction sensors',
+      text: 'Hold the pinch on each highlighted sensor for 1 second. Check the optics covers and the channel around the ' +
+        'recessed sensors for damage and/or debris. Clean if necessary.',
+      setup: function () {
+        const a = meshTarget('SensorStripFront');  a.fb = 'Primary obstruction detection sensor (PODS) and bumper channel — checked.'; a.clip = 'fb-02-1';
+        const b = meshTarget('SensorStripHead'); b.fb = 'Hood-mounted secondary obstruction sensor (SODS) — checked.'; b.clip = 'fb-02-2';
+        const c = pointTarget(new THREE.Vector3(-0.09, -0.805, 0.60), 0.16, 0.10);   // on the rear sensor pod (was inside the mast, invisible)
+        c.fb = 'Reverse obstruction sensor (S7 Plus only) — checked.'; c.clip = 'fb-02-3';
+        activeTargets = [a, b, c];
+      },
+      onTarget: multiOnTarget,
+    },
+    /* 3 — Camera lenses */
+    {
+      title: 'Inspect the camera lenses',
+      noteBefore: 'Cleaning the optics (Guide pp. 33–34): inspect each lens first — use a flashlight to ' +
+        'highlight debris. Light dust: blower brush. Heavier buildup: Seegrid VGU lens cleaner on a clean ' +
+        'microfiber cloth, wiped gently. Never rub, scrub, or apply high pressure — it damages the ' +
+        'anti-reflection coating and can shift the lens out of alignment.',
+      text: 'Hold the pinch on each VGU camera pair on the sensor head for 1 second: left front, left back, right front, right back, ' +
+        'and the pair on top facing up — 10 cameras in all. Clean if necessary.',
+      setup: function () {
+        const defs = [
+          { p: [-0.41, -0.70, 1.94], fb: 'Left-front camera pair — inspected.', clip: 'fb-03-1' },
+          { p: [-0.36, -0.70, 1.52], fb: 'Left-back camera pair — inspected.', clip: 'fb-03-2' },
+          { p: [0.265, -0.70, 1.94], fb: 'Right-front camera pair — inspected.', clip: 'fb-03-3' },
+          { p: [0.15, -0.79, 1.52], fb: 'Right-back camera pair — inspected.', clip: 'fb-03-4' },
+          { p: [-0.09, -0.58, 2.14], fb: 'All 10 VGU camera lenses inspected.', clip: 'fb-03-5' },
+        ];
+        activeTargets = defs.map(function (d) {
+          const t = pointTarget(new THREE.Vector3(d.p[0], d.p[1], d.p[2]), 0.15, 0.085);
+          t.fb = d.fb;
+          t.clip = d.clip;
+          return t;
+        });
+      },
+      onTarget: multiOnTarget,
+    },
+    /* 4 — Battery at least 75% */
+    {
+      title: 'Confirm the battery is charged to at least 75%',
+      noteAfter: 'Disconnecting from the charger: from a manual charger — press the charger power button ' +
+        'off, unplug the battery pigtail from the charger, and plug it into the GT10 pigtail. From an ' +
+        'Auto-Charge unit, never disconnect manually unless the light stack shows red (error) — contact ' +
+        'a supervisor. Never open the Control Box — high voltage.',
+      text: 'Hold the pinch on the battery indicator at the top of the GOI panel for 1 second — or simply tap it — to check the charge before placing ' +
+        'the GT10 in service.',
+      setup: function () {
+        const t = panelTarget(0.60, 0.80, 0.075, 0.13, 0.10);
+        t.clip = 'fb-04-1';
+        activeTargets = [t];
+      },
+      onTarget: function (t) {
+        finishTarget(t, 'Battery at 82% — above the 75% minimum. Below 75% it may need recharging or ' +
+          'replacement before the end of the shift; keep an eye on the level to prevent over-discharge.');
+      },
+    },
+    /* 5 — Key switch ON */
+    {
+      title: 'Turn the power key switch to ON',
+      noteBefore: 'Automatic features and all obstruction and safety fields are disabled in manual mode.',
+      text: 'Hold the pinch on the key switch on the panel for 1 second — it turns to the right, into the ON position.',
+      setup: function () {
+        const t = meshTarget('KeySwitch', 0.05);
+        t.clip = 'fb-05-1';
+        activeTargets = [t];
+      },
+      onTarget: function (t) {
+        if (S.busy) return;
+        S.busy = true;
+        const n = panel.normal.clone();
+        const q0 = keyPivot.quaternion.clone();
+        const q1 = new THREE.Quaternion().setFromAxisAngle(n, -0.75);
+        tween(0.5, function (k) { keyPivot.quaternion.slerpQuaternions(q0, q1, k); }, function () {
+          stackMode = 'cycle'; stackCycleT = 0;
+        });
+      },
+      onCycleDone: function () {
+        S.busy = false;
+        finishTarget(activeTargets[0], 'Power ON. The light stack cycled green → yellow → red → blue.');
+      },
+    },
+    /* 6 — Wait for initialization */
+    {
+      title: 'Wait for the system to initialize',
+      text: 'Watch the GOI screen. Initialization is complete when the Manual Mode / Main Menu screen ' +
+        'is displayed — then hold the pinch on the screen for 1 second, or tap the screen.',
+      setup: function () {
+        this.ready = false; this.bootT = 0;
+        goi.screen = 'boot'; goi.bootP = 0; drawScreen();
+        const t = panelTarget(0.42, 0.66, 0.115, 0.25, 0.21);
+        t.clip = 'fb-06-1';
+        activeTargets = [t];
+      },
+      update: function (dt) {
+        if (this.ready) return;
+        this.bootT += dt;
+        goi.bootP = Math.min(this.bootT / 2.6, 1);
+        drawScreen();
+        if (goi.bootP >= 1) {
+          this.ready = true;
+          goi.screen = 'menu'; drawScreen();
+          S.feedback = 'Main Menu displayed.';
+          refreshCard();
+        }
+      },
+      onTarget: function (t) {
+        if (!this.ready || S.busy) return;
+        finishTarget(t, 'Initialization complete — Main Menu displayed.');
+      },
+    },
+    /* 7 — Battery level on the GOI */
+    {
+      title: 'Check the battery level on the GOI',
+      text: 'On the panel, press the Option key under the Battery Level tab (the soft key row under the screen) — hold the pinch on it for 1 second, or tap it.',
+      setup: function () {
+        const t = panelTarget(0.30, 0.42, 0.07, 0.13, 0.08);
+        t.clip = 'fb-07-1';
+        activeTargets = [t];
+      },
+      onTarget: function (t) {
+        if (S.busy) return;
+        S.busy = true;
+        goi.screen = 'batteryWait'; drawScreen();
+        const st = this;
+        tween(1.2, function () {}, function () {
+          goi.screen = 'battery'; drawScreen();
+          S.busy = false;
+          finishTarget(t, 'Battery level: 82%. If the level is not sufficient for the expected work, ' +
+            'change or charge the battery.');
+        });
+      },
+    },
+    /* 8 — Horn + steering wheel */
+    {
+      title: 'Test the horn and the steering wheel',
+      text: 'Hold the pinch on the horn button on the console, beside the steering wheel, for 1 second. Then hold the pinch ' +
+        'on the steering wheel itself for 1 second to confirm it is free to move.',
+      setup: function () {
+        if (wheelSpin) wheelSpin.rotation.z = 0;
+        const horn = meshTarget('HornButton', 0.05);
+        horn.fb = 'Horn works.';
+        horn.clip = 'fb-08-1';
+        const steer = meshTarget('SteeringWheel', 0.04);
+        steer.id = 'steer';
+        steer.fb = 'Steering wheel checked.';
+        steer.clip = 'fb-08-2';
+        activeTargets = [horn, steer];
+      },
+      // Dec 16 (Rodrigo): dragging the wheel was too hard to turn in VR,
+      // so the wheel completes by the same 2 s pinch-hold as the horn.
+      // As feedback, when the hold completes the wheel gives a small
+      // left-right wiggle by itself (started in onTarget via tween).
+      startWheelWiggle: function () {
+        if (!wheelSpin) return;
+        tween(1.5, function (k) {
+          wheelSpin.rotation.z = 0.55 * Math.sin(k * Math.PI * 3) * (1 - k);
+        }, function () { wheelSpin.rotation.z = 0; });
+      },
+      onTarget: function (t) {
+        if (t.id === 'steer') { this.startWheelWiggle(); finishTarget(t, t.fb); return; }
+        hornSound();
+        finishTarget(t, t.fb);
+      },
+    },
+    /* 9 — E-stop test */
+    {
+      title: 'Test the e-stop buttons',
+      setup: function () {
+        this.phase9 = 'press';
+        goi.estop = false; drawScreen();
+        const t = meshTarget('EStop_Button', 0.05);
+        t.clip = 'fb-09-2';
+        activeTargets = [t];
+      },
+      cardText: function () {
+        return this.phase9 === 'press'
+          ? 'Press the red e-stop button on the panel in — hold the pinch on it for 1 second.'
+          : 'E-stop is ACTIVATED (GOI icon red) — the GT10 must not move. Now rotate the e-stop ' +
+            'clockwise and pull to clear it: hold the pinch on it for 1 second once more.';
+      },
+      onTarget: function (t) {
+        if (S.busy) return;
+        const st = this;
+        if (this.phase9 === 'press') {
+          S.busy = true;
+          const home = estopPivot.userData.homePos;
+          const pressed = home.clone().addScaledVector(panel.normal, -0.010);
+          tween(0.25, function (k) { estopPivot.position.lerpVectors(home, pressed, k); }, function () {
+            goi.estop = true; drawScreen();
+            st.phase9 = 'clear';
+            S.busy = false;
+            S.feedback = 'E-stop ACTIVATED. Try the controls — the GT10 does not move.';
+            playClip('fb-09-1');
+            refreshCard();
+          });
+        } else {
+          S.busy = true;
+          const home = estopPivot.userData.homePos;
+          const pressed = estopPivot.position.clone();
+          const q0 = estopPivot.quaternion.clone();
+          const q1 = new THREE.Quaternion().setFromAxisAngle(panel.normal, 0.6);
+          tween(0.4, function (k) {
+            estopPivot.quaternion.slerpQuaternions(q0, q1, k);
+            estopPivot.position.lerpVectors(pressed, home, k);
+          }, function () {
+            tween(0.3, function (k) { estopPivot.quaternion.slerpQuaternions(q1, q0, k); }, function () {
+              goi.estop = false; drawScreen();
+              S.busy = false;
+              finishTarget(t, 'E-stop cleared (GOI icon gray). The GT10 operates normally again.');
+            });
+          });
+        }
+      },
+    },
+    /* 10 — Station marker alignment */
+    {
+      title: 'Align with the station marker',
+      text: 'Step onto the green station marker beside the GT10, then hold the pinch on it for 1 second. The marker aligns with the ' +
+        'battery wall and the edge of the frame on the right side — the GT10 must be within ±3 inches ' +
+        'of the marker when beginning a route.',
+      setup: function () {
+        this.marker = makeRing(1.5, 0.62, 'STATION', 0x35c26e);
+        activeTargets = [{ kind: 'ring', ring: this.marker, center: this.marker.center, radius: 0.5,
+                           clip: 'fb-10-1', done: false }];
+        syncRings();
+      },
+      teardown: function () { if (this.marker) this.marker.grp.visible = false; },
+      onTarget: function (t) {
+        // the hold completed on the ring — it only counts when the trainee
+        // is actually standing on the marker
+        camera.getWorldPosition(_v1);
+        const d = Math.hypot(_v1.x - t.center.x, _v1.z - t.center.z);
+        if (d < 0.7) {
+          finishTarget(t, 'Aligned with the station marker.');
+        } else {
+          S.feedback = 'Step onto the marker first, then hold the pinch on it.';
+          playClip('fb-10-0');
+          refreshCard();
+        }
+      },
+    },
+    /* 11 — Option 1 + green Start (steering homing) */
+    {
+      title: 'Select option 1, then press the green Start button',
+      setup: function () {
+        this.phase11 = 'option';
+        activeTargets = [panelTarget(0.178, 0.31, 0.06, 0.10, 0.09)];
+      },
+      cardText: function () {
+        return this.phase11 === 'option'
+          ? 'On the GOI keypad, hold the pinch on “1” for 1 second — or tap it — to select option 1 (Start Route).'
+          : 'The green Start button is lit. Hold the pinch on it for 1 second to home the steering.';
+      },
+      onTarget: function (t) {
+        if (S.busy) return;
+        const st = this;
+        if (this.phase11 === 'option') {
+          t.done = true;
+          ['GreenButton', 'green_btn'].forEach(function (n) {
+            const m = PARTS[n];
+            if (m && m.material && m.material.emissive) {
+              m.material.emissive.setHex(0x1f9d4d);
+              m.material.emissiveIntensity = 1.4;
+            }
+          });
+          this.phase11 = 'green';
+          const gt = meshTarget('GreenButton', 0.09);
+          gt.clip = 'fb-11-2';
+          activeTargets = [gt];
+          S.feedback = 'Option 1 selected. Step away from the GT10 and stand clear of the obstruction ' +
+            'fields — the steering alignment will not complete if the stop fields are violated.';
+          playClip('fb-11-1');
+          refreshCard();
+        } else {
+          S.busy = true;
+          goi.screen = 'aligning'; drawScreen();
+          stackMode = 'homed';
+          tween(1.8, function () {}, function () {
+            goi.screen = 'aligned'; drawScreen();
+            beep(660, 0.15, 0); beep(880, 0.25, 0.18);
+            tween(1.4, function () {}, function () {
+              goi.screen = 'menu'; drawScreen();
+              S.busy = false;
+              finishTarget(t, 'Steering aligned. The GOI shows “Steering Aligned”, then the Main Menu. ' +
+                'Light stack: flashing yellow and solid green.');
+            });
+          });
+        }
+      },
+    },
+    /* 12 — Stop-field test */
+    {
+      title: 'Test the primary obstruction sensor stop fields',
+      text: 'A 7–8 in (200 mm) tall test object stands in front of the GT10. Grab it (pinch / trigger / ' +
+        'mouse-drag — or click it to nudge it closer) and move it slowly toward the GT10. Watch the ' +
+        'sensor indicator LED change color as the object enters the stop fields.',
+      setup: function () {
+        this.grab = null; this.mdrag = false; this.band = ''; this.doneFlag = false;
+        testObj.visible = true; led.visible = true;
+        testObj.position.set(0, 0, -2.3);
+        activeTargets = [];
+      },
+      teardown: function () { testObj.visible = false; led.visible = false; },
+      fieldOf: function () {
+        const d = Math.abs(testObj.position.z + 0.90);   // front face of the GT10 is at world z = -0.90
+        return d > 0.9 ? 'clear' : (d > 0.45 ? 'warning' : 'stop');
+      },
+      update: function () {
+        const band = this.fieldOf();
+        ledMat.emissiveIntensity = 1.6;
+        if (band === 'clear') { ledMat.color.setHex(0x1f9d4d); ledMat.emissive.setHex(0x1f9d4d); }
+        if (band === 'warning') { ledMat.color.setHex(0xf2b705); ledMat.emissive.setHex(0xf2b705); }
+        if (band === 'stop') { ledMat.color.setHex(0xc0272d); ledMat.emissive.setHex(0xc0272d); }
+        if (band !== this.band) {
+          this.band = band;
+          if (band === 'stop' && !this.doneFlag) {
+            this.doneFlag = true;
+            const st = this;
+            tween(0.9, function () {}, function () {
+              S.feedback = 'The object entered the stop field — the PODS indicator turned red and the GT10 would stop.';
+              playClip('fb-12-1');
+              completeStep();
+            });
+          }
+        }
+        if (this.grab) {
+          const P = this.grab;
+          if (!pointerHeld(P)) this.grab = null;
+          else {
+            const tp = pointerTip(P, _v1);
+            if (tp) {
+              testObj.position.x = THREE.MathUtils.clamp(tp.x, -0.7, 0.7);
+              testObj.position.z = THREE.MathUtils.clamp(tp.z, -2.6, -1.02);
+            }
+          }
+        }
+      },
+      customActivate: function (P, origin, dir, tip) {
+        raycaster.set(origin, dir); raycaster.far = 6;
+        const hitRay = raycaster.intersectObject(testObj, true).length > 0;
+        const hitTip = tip && tip.distanceTo(testObj.position.clone().setY(0.15)) < 0.3;
+        if (hitRay || hitTip) {
+          if (P.kind === 'mouse') {
+            testObj.position.z = Math.min(-1.02, testObj.position.z + 0.25);   // click = nudge closer
+          } else {
+            this.grab = P;
+          }
+          return true;
+        }
+        return false;
+      },
+      mouseDown: function (e) {
+        mouseRay(e, mousePtr);
+        raycaster.set(mousePtr._origin, mousePtr._dir); raycaster.far = 6;
+        if (raycaster.intersectObject(testObj, true).length > 0) this.mdrag = true;
+      },
+      mouseMove: function (e) {
+        if (!this.mdrag) return false;
+        mouseRay(e, mousePtr);
+        raycaster.set(mousePtr._origin, mousePtr._dir); raycaster.far = 30;
+        const t = (0.1 - raycaster.ray.origin.y) / raycaster.ray.direction.y;
+        if (t > 0) {
+          const p = raycaster.ray.origin.clone().addScaledVector(raycaster.ray.direction, t);
+          testObj.position.x = THREE.MathUtils.clamp(p.x, -0.7, 0.7);
+          testObj.position.z = THREE.MathUtils.clamp(p.z, -2.6, -1.02);
+        }
+        return true;
+      },
+      mouseUp: function () { this.mdrag = false; },
+      onTarget: function () {},
+    },
+    /* 13 — WiFi + Fleet Central */
+    {
+      title: 'Check WiFi and Fleet Central connection',
+      text: 'Hold the pinch on the two status icons in the right column of the GOI screen — or tap each one: WiFi and Fleet Central.',
+      setup: function () {
+        goi.screen = 'menu'; drawScreen();
+        const w = panelTarget(0.608, 0.734, 0.05, 0.11, 0.055); w.fb = 'WiFi connected.'; w.clip = 'fb-13-1';
+        const f = panelTarget(0.608, 0.664, 0.05, 0.11, 0.055); f.fb = 'Fleet Central connected — module complete.'; f.clip = 'fb-13-2';
+        activeTargets = [w, f];
+      },
+      onTarget: function (t) {
+        if (t === activeTargets[0]) goi.wifi = true; else goi.fleet = true;
+        drawScreen();
+        finishTarget(t, t.fb);
+      },
+    },
+  ];
+}
+function syncRings() {
+  const cur = currentTarget();
+  activeTargets.forEach(function (t) {
+    if (t.kind === 'ring') t.ring.grp.visible = (t === cur);
+  });
+}
+
+/* debug / screenshot hooks */
+window.__training = {
+  step: function () { return S.idx; },
+  phase: function () { return S.phase; },
+  cardPoint: function () {
+    const p = cardMesh.position.clone().project(camera);
+    return [p.x, p.y];
+  },
+  voiceState: function () { return { muted: voice.muted, cur: voice.curName }; },
+  holdState: function () {
+    return hold.active ? { kind: hold.kind, t: Math.round(hold.t) } : null;
+  },
+  targetInfo: function () {
+    const t = currentTarget();
+    if (!t) return null;
+    const c = t.kind === 'mesh'
+      ? new THREE.Box3().setFromObject(t.mesh).getCenter(new THREE.Vector3())
+      : t.center.clone();
+    const p = c.clone().project(camera);
+    return { kind: t.kind, name: t.name || null, center: [c.x, c.y, c.z], ndc: [p.x, p.y] };
+  },
+  ballInfo: function () {
+    if (!pinchBallState.target) return { visible: false };
+    const bp = pinchBallState.pos.clone().project(camera);
+    return { visible: true, pos: [pinchBallState.pos.x, pinchBallState.pos.y, pinchBallState.pos.z], ndc: [bp.x, bp.y] };
+  },
+  clickAt: function (nx, ny) {   // same activation path as a desktop mouse click
+    raycaster.setFromCamera(new THREE.Vector2(nx, ny), camera);
+    mousePtr._origin = raycaster.ray.origin.clone();
+    mousePtr._dir = raycaster.ray.direction.clone();
+    onActivate(mousePtr);
+  },
+  rayTest: function (nx, ny) {
+    const out = {};
+    try {
+      raycaster.setFromCamera(new THREE.Vector2(nx, ny), camera);
+      const t = currentTarget();
+      out.targetKind = t ? t.kind : null;
+      out.hitFn = t ? targetHitByRay(t, raycaster.ray.origin, raycaster.ray.direction) : null;
+      if (t && t.kind === 'ring') {
+        raycaster.set(raycaster.ray.origin, raycaster.ray.direction); raycaster.far = 6;
+        const hits = raycaster.intersectObject(t.ring.grp, true);
+        out.ringHits = hits.map(function (h) { return h.object.type + '@' + h.distance.toFixed(2); });
+        out.grpVisible = t.ring.grp.visible;
+        out.grpParent = t.ring.grp.parent ? t.ring.grp.parent.type : null;
+      }
+    } catch (e) { out.error = e.message; }
+    return out;
+  },
+  jump: function (n) {
+    goi.screen = 'off'; goi.estop = null; goi.wifi = false; goi.fleet = false; goi.bootP = 0;
+    stackMode = 'off'; setStack({});
+    if (keyPivot) keyPivot.quaternion.identity();
+    if (estopPivot) { estopPivot.quaternion.identity(); estopPivot.position.copy(estopPivot.userData.homePos); }
+    if (n >= 5 && keyPivot) keyPivot.quaternion.setFromAxisAngle(panel.normal, -0.75);
+    if (n >= 6) { goi.screen = 'menu'; }
+    if (n >= 9) { goi.estop = false; }
+    if (n >= 11) { stackMode = 'homed'; goi.screen = 'menu'; }
+    drawScreen();
+    startStep(n);
+  },
+};
+
+/* ================= WebXR (scaffold from gt10-vr.html) ================= */
+const vrFacePrev = {};
+let vrRightStickOn = false;       // right thumbstick starts DISABLED (Rodrigo's rule)
+let vrStickClickPrev = false;
+function vrButtonIsDown(b) {
+  return !!(b && (b.pressed || (typeof b.value === 'number' && b.value > 0.55)));
+}
+function vrFaceDown(gp, which) {
+  const btns = gp.buttons || [];
+  const idx = btns.length === 5 ? (which === 'b' ? 4 : 3) : (which === 'b' ? 5 : 4);
+  return vrButtonIsDown(btns[idx]);
+}
+function vrStickClickDown(gp) {
+  const btns = gp.buttons || [];
+  return vrButtonIsDown(btns[btns.length === 5 ? 2 : 3]);
+}
+const vrDir = new THREE.Vector3(), vrRight = new THREE.Vector3(), VR_UP = new THREE.Vector3(0, 1, 0);
+function updateVR(dt) {
+  const session = renderer.xr.getSession();
+  if (!session) return;
+  let moveX = 0, moveY = 0, turnX = 0, rightY = 0, leftActive = false;
+  let btnNext = false, btnPrev = false;
+  for (let i = 0; i < session.inputSources.length; i++) {
+    const src = session.inputSources[i];
+    if (!src.gamepad) continue;
+    const gp = src.gamepad, ax = gp.axes || [];
+    const sx = ax.length >= 4 ? ax[2] : (ax.length >= 2 ? ax[0] : 0);
+    const sy = ax.length >= 4 ? ax[3] : (ax.length >= 2 ? ax[1] : 0);
+    const hand = src.handedness || 'none';
+    const fA = vrFaceDown(gp, 'a'), fB = vrFaceDown(gp, 'b');
+    if (fB && !vrFacePrev[hand + 'B']) btnNext = true;
+    if (fA && !vrFacePrev[hand + 'A']) btnPrev = true;
+    vrFacePrev[hand + 'B'] = fB; vrFacePrev[hand + 'A'] = fA;
+    if (hand === 'right') {
+      const click = vrStickClickDown(gp);
+      if (click && !vrStickClickPrev) vrRightStickOn = !vrRightStickOn;
+      vrStickClickPrev = click;
+      if (vrRightStickOn) { turnX = sx; rightY = sy; }
+    } else if (hand === 'left') {
+      if (Math.abs(sx) > 0.12 || Math.abs(sy) > 0.12) { moveX = sx; moveY = sy; leftActive = true; }
+    }
+  }
+  if (!leftActive && !moveX && !moveY) moveY = rightY;
+  if (btnNext) goToViewpoint((currentViewpoint + 1) % VIEWPOINTS.length);
+  else if (btnPrev) goToViewpoint((currentViewpoint + VIEWPOINTS.length - 1) % VIEWPOINTS.length);
+  if (Math.abs(turnX) > 0.12) {
+    const c = Math.sign(turnX) * Math.pow(Math.abs(turnX), 1.5);
+    player.yaw -= c * 1.9 * dt;
+  }
+  if (Math.abs(moveX) > 0.12 || Math.abs(moveY) > 0.12) {
+    camera.getWorldDirection(vrDir);
+    vrDir.y = 0;
+    if (vrDir.lengthSq() > 0.001) {
+      vrDir.normalize();
+      vrRight.crossVectors(vrDir, VR_UP);
+      const sp = 2.4 * dt;
+      rig.position.x += (vrDir.x * -moveY + vrRight.x * moveX) * sp;
+      rig.position.z += (vrDir.z * -moveY + vrRight.z * moveX) * sp;
+    }
+  }
+}
+
+const vrNote = document.getElementById('vrNote');
+const vrBtnCard = document.getElementById('vrBtnCard');
+const vrBtnBar = document.getElementById('vrBtnBar');
+function hideCard() { document.getElementById('card').style.display = 'none'; }
+document.getElementById('startBtn').addEventListener('click', function () {
+  hideCard();
+  playCurrentVoice();   // the click is the gesture that unlocks the voice guide
+});
+async function enterVR() {
+  try {
+    const session = await navigator.xr.requestSession('immersive-vr',
+      { optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'] });
+    await renderer.xr.setSession(session);
+    hideCard();
+    playCurrentVoice();
+  } catch (err) {
+    vrNote.textContent = 'Could not start VR: ' + err.message;
+  }
+}
+vrBtnCard.addEventListener('click', enterVR);
+vrBtnBar.addEventListener('click', enterVR);
+if (navigator.xr && navigator.xr.isSessionSupported) {
+  navigator.xr.isSessionSupported('immersive-vr').then(function (ok) {
+    if (ok) {
+      vrBtnCard.disabled = false;
+      vrBtnBar.style.display = '';
+      vrNote.textContent = 'VR headset supported — “Enter VR” is ready.';
+    } else {
+      vrNote.textContent = 'No VR headset detected in this browser — desktop and touch controls work.';
+    }
+  }).catch(function () {
+    vrNote.textContent = 'WebXR check failed — desktop and touch controls work.';
+  });
+} else {
+  vrNote.textContent = 'WebXR is not available in this browser — desktop and touch controls work.';
+}
+
+/* ================= AR mode (Quest 3 passthrough) =================
+   The same training and the same steps — only the presentation changes:
+   the background goes transparent, the virtual floor and warehouse
+   dressing (arRoomProps) are hidden, and the tugger, panels, ground
+   rings, pinch ball, highlights and instruction card stay. On the first
+   AR frame the rig is re-based once so the trainee's real position maps
+   onto viewpoint 1 ("Beside the GT10"): the tugger ends up on the real
+   floor about 2.5 m in front of where they are standing, and from there
+   they walk around it for real. The VR path above is untouched, and
+   leaving the AR session restores the VR presentation exactly. */
+const arBtnCard = document.getElementById('arBtnCard');
+const arBtnBar = document.getElementById('arBtnBar');
+let arActive = false;
+let arPlacementPending = false;
+const _arSaved = { background: null, fog: null };
+
+function applyARPresentation() {
+  _arSaved.background = scene.background;
+  _arSaved.fog = scene.fog;
+  scene.background = null;
+  scene.fog = null;
+  renderer.setClearColor(0x000000, 0);
+  for (let i = 0; i < arRoomProps.length; i++) arRoomProps[i].visible = false;
+}
+function endAR() {
+  if (!arActive) return;
+  arActive = false;
+  arPlacementPending = false;
+  scene.background = _arSaved.background;
+  scene.fog = _arSaved.fog;
+  renderer.setClearColor(0x000000, 0);
+  for (let i = 0; i < arRoomProps.length; i++) arRoomProps[i].visible = true;
+  renderer.xr.setReferenceSpaceType('local');   // back to the default the VR path has always used
+}
+async function enterAR() {
+  try {
+    renderer.xr.setReferenceSpaceType('local-floor');
+    const session = await navigator.xr.requestSession('immersive-ar',
+      { requiredFeatures: ['local-floor'], optionalFeatures: ['hit-test', 'anchors', 'hand-tracking'] });
+    session.addEventListener('end', endAR);
+    await renderer.xr.setSession(session);
+    arActive = true;
+    arPlacementPending = true;   // placed on the first frame that has a viewer pose
+    applyARPresentation();
+    hideCard();
+    playCurrentVoice();
+  } catch (err) {
+    renderer.xr.setReferenceSpaceType('local');
+    vrNote.textContent = 'Could not start AR: ' + err.message;
+  }
+}
+arBtnCard.addEventListener('click', enterAR);
+arBtnBar.addEventListener('click', enterAR);
+if (navigator.xr && navigator.xr.isSessionSupported) {
+  navigator.xr.isSessionSupported('immersive-ar').then(function (ok) {
+    if (ok) {
+      arBtnCard.style.display = '';
+      arBtnBar.style.display = '';
+    }
+  }).catch(function () { /* AR unavailable — the buttons stay hidden */ });
+}
+
+/* One-time placement: solve the rig so the headset's real start pose lands
+   on viewpoint 1. Camera world = rig ∘ headset pose, so with the head at
+   (p, headYaw) in the local-floor space we need rigYaw = vpYaw − headYaw
+   and rigPos = vpPos − Ry(rigYaw)·p. player.yaw IS rigYaw here — the main
+   loop mirrors it into rig.rotation.y every frame. */
+const _arQuat = new THREE.Quaternion(), _arFwd = new THREE.Vector3(), _arOff = new THREE.Vector3();
+function placeARWorld(frame) {
+  const refSpace = renderer.xr.getReferenceSpace();
+  const pose = (frame && refSpace) ? frame.getViewerPose(refSpace) : null;
+  if (!pose) return;   // no pose yet — try again next frame
+  const p = pose.transform.position, q = pose.transform.orientation;
+  _arQuat.set(q.x, q.y, q.z, q.w);
+  _arFwd.set(0, 0, -1).applyQuaternion(_arQuat); _arFwd.y = 0;
+  if (_arFwd.lengthSq() < 1e-6) return;
+  const headYaw = Math.atan2(-_arFwd.x, -_arFwd.z);
+  goToViewpoint(0);                       // sets rig.position + player.yaw for viewpoint 1
+  const rigYaw = player.yaw - headYaw;
+  _arOff.set(p.x, 0, p.z).applyAxisAngle(VR_UP, rigYaw);
+  rig.position.set(VIEWPOINTS[0].pos[0] - _arOff.x, 0, VIEWPOINTS[0].pos[2] - _arOff.z);
+  player.yaw = rigYaw;
+  arPlacementPending = false;
+}
+
+/* ================= instruction card follow ================= */
+const _cardTarget = new THREE.Vector3(), _camPos = new THREE.Vector3(), _camDir = new THREE.Vector3();
+function updateCard(dt, t) {
+  camera.getWorldPosition(_camPos);
+  camera.getWorldDirection(_camDir);
+  _camDir.y = 0;
+  if (_camDir.lengthSq() < 0.001) _camDir.set(0, 0, -1);
+  _camDir.normalize();
+  // Card dead ahead of the trainee, centred, just a little above eye level
+  // (Rodrigo, Dec 15: it sat too far left and low).
+  _cardTarget.copy(_camPos)
+    .addScaledVector(_camDir, 1.12);
+  _cardTarget.y = _camPos.y + 0.12;
+  if (cardShakeT > 0) {
+    cardShakeT -= dt;
+    _cardTarget.x += Math.sin(t * 55) * 0.012 * Math.max(cardShakeT, 0);
+  }
+  cardMesh.position.lerp(_cardTarget, 1 - Math.pow(0.0001, dt));
+  cardMesh.lookAt(_camPos.x, cardMesh.position.y, _camPos.z);
+}
+
+/* ================= main loop ================= */
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(function (time, frame) {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+  if (renderer.xr.isPresenting) {
+    if (arPlacementPending) placeARWorld(frame);   // one-time AR placement (no-op in VR)
+    updateVR(dt);
+    updateVRRealHands(time, frame);   // the Academy's real hands (try/catch inside)
+  } else {
+    desktopMove(dt);
+    camera.rotation.x = player.pitch;
+  }
+  rig.rotation.y = player.yaw;
+
+  stepTweens(dt);
+  if (S.step && S.phase === 'action' && S.step.update) S.step.update(dt);
+  updatePinchBall(dt, t);   // floating pinch ball for the floor-ring steps (Dec 17)
+  updateHold(dt);   // the 1-second pinch-hold (progress resets on release / drift-off)
+
+  /* light stack behaviours */
+  if (stackMode === 'cycle') {
+    stackCycleT += dt;
+    const phase = Math.floor(stackCycleT / 0.45);
+    const names = ['green', 'yellow', 'red', 'blue'];
+    if (phase < 4) {
+      const m = {}; m[names[phase]] = true; setStack(m);
+    } else {
+      stackMode = 'off'; setStack({});
+      if (S.step && S.step.onCycleDone) S.step.onCycleDone();
+    }
+  } else if (stackMode === 'homed') {
+    stackLamps.green.emissiveIntensity = 1.8;
+    stackLamps.yellow.emissiveIntensity = (Math.sin(t * 6) > 0) ? 1.8 : 0.05;
+    stackLamps.red.emissiveIntensity = 0.04;
+    stackLamps.blue.emissiveIntensity = 0.04;
+  }
+
+  /* highlight the current target */
+  const ct = (S.phase === 'action') ? currentTarget() : null;
+  if (ct && modelReady) showHighlight(ct, t); else hideHighlight();
+
+  updateCard(dt, t);
+  renderer.render(scene, camera);
+});
+window.addEventListener('resize', function () {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+/* screenshot / test hook: ?step=N jumps straight to a step once the model is in */
+(function () {
+  const q = new URLSearchParams(location.search).get('step');
+  if (q === null) return;
+  const iv = setInterval(function () {
+    if (modelReady) {
+      clearInterval(iv);
+      window.__training.jump(Math.max(0, Math.min(12, parseInt(q, 10) || 0)));
+    }
+  }, 200);
+})();
+</script>
+</body>
+</html>
