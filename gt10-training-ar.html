@@ -1556,6 +1556,15 @@ function updateOneVRHand(en, now, frame) {
       en.palm.visible = true;
     } else en.palm.visible = false;
   } else en.palm.visible = false;
+  // AR (Rodrigo, Dec 18, 2026): in passthrough the trainee's real
+  // hands are already visible — the drawn hand would render on top
+  // of them, so it is never drawn while an AR session is active.
+  // Tracking, pinch and fist reads below use the raw joints and are
+  // unaffected; leaving AR restores the drawn hands automatically.
+  if (arActive) {
+    en.palm.visible = false;
+    for (let si3 = 0; si3 < en.segs.length; si3++) en.segs[si3].mesh.visible = false;
+  }
   // the visibility gate for this frame (vrHandGateOk also keeps
   // the frozen-pose bookkeeping; it runs exactly once per tracked
   // frame). A hand outside the view cone or reporting a frozen
