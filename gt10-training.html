@@ -790,6 +790,13 @@ function showHighlight(t, time) {
     hlBox.scale.copy(_hs).multiplyScalar(1.10 * pulse);
     hlEdges.scale.copy(_hs).multiplyScalar(1.10 * pulse);
     hlBox.material.opacity = 0.20 + 0.12 * (0.5 + 0.5 * Math.sin(time * 5));
+  } else if (t.kind === 'ring' && t.noPulse) {
+    // Dec 19, 2026 correction (Rodrigo): NO pulsing ball on the floor on
+    // the step-1 walk-around — the flattened hlSphere ellipsoid pulsing
+    // over the ring is what he asked to remove. The floor ring itself
+    // stays as the place marker. Step 10's station marker is a ring
+    // target WITHOUT noPulse and keeps its pulsing highlight.
+    hlBox.visible = hlEdges.visible = hlSphere.visible = false;
   } else {
     hlBox.visible = hlEdges.visible = false; hlSphere.visible = true;
     hlSphere.position.copy(t.center);
@@ -842,10 +849,11 @@ function makeRing(x, z, label, color) {
    the ball completes the ring target exactly as pinching the ring itself
    did (same hold, same clock riding the pinch, same feedback). Away from
    the ring there is no ball — the trainee must still walk to each circle
-   first. Applies to 'ring' targets that allow it: originally the four
-   walk-around stations of step 1 and the station marker of step 10;
-   since Dec 19, 2026 (Rodrigo) the step-1 rings carry noBall and are
-   completed by pinching the ring itself, as before Dec 17. */
+   first. Applies to every 'ring' target: the four walk-around stations
+   of step 1 and the station marker of step 10. (A first Dec 19, 2026
+   round suppressed this ball on step 1; Rodrigo corrected it the same
+   day — the ball he wanted gone was the pulsing highlight ON THE FLOOR,
+   not this floating one, so the ball is back on step 1 too.) */
 const PINCH_BALL_R = 0.045;      // ball radius (m)
 const PINCH_BALL_DIST = 0.55;    // how far in front of the headset it floats
 const PINCH_BALL_DROP = 0.12;    // below eye level — about chest height
@@ -859,10 +867,18 @@ const _pbCam = new THREE.Vector3(), _pbDir = new THREE.Vector3(), _pbWant = new 
 function ringBallActive(t) {
   return !!(t && t.kind === 'ring' && pinchBall.visible && pinchBallState.target === t);
 }
+/* "standing on the ring": the same horizontal reach updatePinchBall uses
+   for the floating ball — RING_STAND_DIST from the ring centre. */
+const _srCam = new THREE.Vector3();
+function standingAtRing(t) {
+  if (!t || !t.center) return false;
+  camera.getWorldPosition(_srCam);
+  return Math.hypot(_srCam.x - t.center.x, _srCam.z - t.center.z) < RING_STAND_DIST;
+}
 function updatePinchBall(dt, time) {
   const t = (S.phase === 'action' && modelReady) ? currentTarget() : null;
   let show = false;
-  if (t && t.kind === 'ring' && !t.noBall) {   // Dec 19, 2026 (Rodrigo): no ball on the step-1 walk-around rings — pinching the ring itself still completes them; the step-10 marker keeps its ball
+  if (t && t.kind === 'ring') {
     camera.getWorldPosition(_pbCam);
     const d = Math.hypot(_pbCam.x - t.center.x, _pbCam.z - t.center.z);
     if (d < RING_STAND_DIST) {
@@ -2107,7 +2123,11 @@ function updateHold(dt) {
   } else {
     const t = hold.target;
     if (!t || t.done || currentTarget() !== t) { endHold(); return; }
-    aim = aimHit(t, _ho, _hd, hasRay, tip);
+    if (t.anywhere && standingAtRing(t)) {
+      aim = tip || hold.aim;   // anywhere counts while on the ring: the clock rides the pinch (NOTE pattern); walking off the ring falls back to the aimed check, which cancels the hold
+    } else {
+      aim = aimHit(t, _ho, _hd, hasRay, tip);
+    }
   }
   if (!aim) { endHold(); return; }   // drifted off the target: progress resets
   hold.aim.copy(aim);
@@ -2167,6 +2187,16 @@ function pressStart(P) {
   if (st && st.customActivate && st.customActivate(P, _ho, _hd, tip)) return;   // the drags grab here
   const t = currentTarget();
   if (t) {   // (the steering wheel was drag-only and excluded here until Dec 16; it now completes by hold like every other target)
+    if (t.anywhere && standingAtRing(t)) {
+      // Dec 19, 2026 correction (Rodrigo): on the step-1 walk-around the
+      // trainee stands on the ring looking at the tugger, so a pinch-hold
+      // ANYWHERE completes the station — the NOTE dismissal's
+      // hold-anywhere pattern. The clock rides the pinch.
+      let aimA = tip || null;
+      if (!aimA && hasRay) aimA = _ho.clone().addScaledVector(_hd, 0.8);
+      if (!aimA) aimA = t.center.clone();
+      beginHold(P, 'target', t, aimA); return;
+    }
     const aim = aimHit(t, _ho, _hd, hasRay, tip);
     if (aim) {
       if (t.kind === 'panel') { panelPress.P = P; panelPress.target = t; panelPress.t0 = performance.now(); }
@@ -2324,14 +2354,14 @@ function buildSteps() {
     /* 1 — Walk around and inspect for damage (Guide p. 32) */
     {
       title: 'Walk around the GT10 and inspect for damage',
-      text: 'Go to each marked station — front, left side, rear, right side — and hold the pinch ' +
-        'on the ring for 1 second. ' +
+      text: 'Go to each marked station — front, left side, rear, right side — stand on the ring and hold the pinch ' +
+        'anywhere for 1 second. ' +
         'Look for signs of impact, especially to cameras or components. OSHA requires this inspection ' +
         'before the GT10 is placed in service, and after each shift on around-the-clock operations.',
       setup: function () {
         activeTargets = rings.map(function (r, i) {
           return { kind: 'ring', ring: r, center: r.center, radius: 0.5, fb: ringDefs[i].fb,
-                   clip: 'fb-01-' + (i + 1), done: false, noBall: true };
+                   clip: 'fb-01-' + (i + 1), done: false, anywhere: true, noPulse: true };
         });
         syncRings();
       },
