@@ -1039,6 +1039,14 @@ const vrRealHandsBySide = {};
 // opaque — the palm a shade lighter, the only two-tone on the hand
 const vrHandSkinMat = new THREE.MeshStandardMaterial({ color: 0xffead2, roughness: 0.62, metalness: 0.0, transparent: false, opacity: 1, depthWrite: true });
 const vrHandPalmMat = new THREE.MeshStandardMaterial({ color: 0xfffae4, roughness: 0.66, metalness: 0.0, transparent: false, opacity: 1, depthWrite: true });
+// AR hands (Rodrigo, Dec 19, 2026): in passthrough the drawn hand is
+// neither hidden (Dec 18) nor solid — it renders as this faint
+// wireframe line over the trainee's real hand ("apenas uma linha
+// tênue"), so the real hand shows through and only a thin outline
+// marks where the tracked hand is. One shared material for the palm
+// and every segment; the per-frame AR pass swaps it in and endAR
+// swaps each mesh's solid material back.
+const vrHandOutlineMat = new THREE.MeshBasicMaterial({ color: 0xfff3d9, wireframe: true, transparent: true, opacity: 0.22, depthWrite: false });
 // hands8: corner radius 0.42 — a pillow-like palm cross-section, not a slab
 const vrHandPalmGeo = new RoundedBoxGeometry(1, 1, 1, 5, 0.42);
 // hands15: the palm is ONE piece — the rounded box plus the wrist ->
@@ -1579,14 +1587,28 @@ function updateOneVRHand(en, now, frame) {
       en.palm.visible = true;
     } else en.palm.visible = false;
   } else en.palm.visible = false;
-  // AR (Rodrigo, Dec 18, 2026): in passthrough the trainee's real
-  // hands are already visible — the drawn hand would render on top
-  // of them, so it is never drawn while an AR session is active.
-  // Tracking, pinch and fist reads below use the raw joints and are
-  // unaffected; leaving AR restores the drawn hands automatically.
+  // AR (Rodrigo, Dec 18, 2026; revised Dec 19, 2026): in passthrough
+  // the trainee's real hands are already visible — a SOLID drawn hand
+  // on top of them was rejected, and hiding the drawn hand entirely
+  // left no sign of the tracked hand at all. The drawn hand now stays
+  // up in AR but renders as a faint wireframe line only
+  // (vrHandOutlineMat), swapped in here per frame: the check makes it
+  // idempotent, each mesh remembers its solid material in
+  // userData.solidMat, and endAR swaps the solids back. Visibility
+  // stays with the fitting logic above; tracking, pinch and fist
+  // reads below use the raw joints and are unaffected either way.
   if (arActive) {
-    en.palm.visible = false;
-    for (let si3 = 0; si3 < en.segs.length; si3++) en.segs[si3].mesh.visible = false;
+    if (en.palm.material !== vrHandOutlineMat) {
+      if (!en.palm.userData.solidMat) en.palm.userData.solidMat = en.palm.material;
+      en.palm.material = vrHandOutlineMat;
+    }
+    for (let si3 = 0; si3 < en.segs.length; si3++) {
+      const sm3 = en.segs[si3].mesh;
+      if (sm3.material !== vrHandOutlineMat) {
+        if (!sm3.userData.solidMat) sm3.userData.solidMat = sm3.material;
+        sm3.material = vrHandOutlineMat;
+      }
+    }
   }
   // the visibility gate for this frame (vrHandGateOk also keeps
   // the frozen-pose bookkeeping; it runs exactly once per tracked
@@ -2981,6 +3003,16 @@ function endAR() {
   scene.fog = _arSaved.fog;
   renderer.setClearColor(0x000000, 0);
   for (let i = 0; i < arRoomProps.length; i++) arRoomProps[i].visible = true;
+  // hands back to their solid VR materials (the AR faint-line swap in
+  // updateOneVRHand remembered each mesh's solid in userData.solidMat)
+  for (let hi = 0; hi < vrRealHands.length; hi++) {
+    const hen = vrRealHands[hi];
+    if (hen.palm.userData.solidMat) hen.palm.material = hen.palm.userData.solidMat;
+    for (let si4 = 0; si4 < hen.segs.length; si4++) {
+      const sm4 = hen.segs[si4].mesh;
+      if (sm4.userData.solidMat) sm4.material = sm4.userData.solidMat;
+    }
+  }
   renderer.xr.setReferenceSpaceType('local');   // back to the default the VR path has always used
 }
 async function enterAR() {
