@@ -821,10 +821,15 @@ function makeRing(x, z, label, color) {
   g2.beginPath(); g2.roundRect(4, 8, 248, 62, 14); g2.fill();
   g2.fillStyle = '#0d5aa6'; g2.font = 'bold 34px Arial'; g2.textAlign = 'center'; g2.textBaseline = 'middle';
   g2.fillText(label, 128, 40);
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-  spr.scale.set(0.78, 0.24, 1); spr.position.y = 0.55;
-  grp.add(spr);
+  // Dec 19, 2026 (Rodrigo): an empty label means NO text mark at all —
+  // the step-1 walk-around rings (FRONT / LEFT / REAR / RIGHT) lost
+  // theirs; the step-10 marker keeps its 'STATION' label.
+  if (label) {
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+    spr.scale.set(0.78, 0.24, 1); spr.position.y = 0.55;
+    grp.add(spr);
+  }
   grp.visible = false;
   scene.add(grp);
   return { grp: grp, center: new THREE.Vector3(x, 0.35, z), radius: 0.5, color: color || 0x2f9df6 };
@@ -837,8 +842,10 @@ function makeRing(x, z, label, color) {
    the ball completes the ring target exactly as pinching the ring itself
    did (same hold, same clock riding the pinch, same feedback). Away from
    the ring there is no ball — the trainee must still walk to each circle
-   first. Applies to every 'ring' target: the four walk-around stations of
-   step 1 and the station marker of step 10. */
+   first. Applies to 'ring' targets that allow it: originally the four
+   walk-around stations of step 1 and the station marker of step 10;
+   since Dec 19, 2026 (Rodrigo) the step-1 rings carry noBall and are
+   completed by pinching the ring itself, as before Dec 17. */
 const PINCH_BALL_R = 0.045;      // ball radius (m)
 const PINCH_BALL_DIST = 0.55;    // how far in front of the headset it floats
 const PINCH_BALL_DROP = 0.12;    // below eye level — about chest height
@@ -855,7 +862,7 @@ function ringBallActive(t) {
 function updatePinchBall(dt, time) {
   const t = (S.phase === 'action' && modelReady) ? currentTarget() : null;
   let show = false;
-  if (t && t.kind === 'ring') {
+  if (t && t.kind === 'ring' && !t.noBall) {   // Dec 19, 2026 (Rodrigo): no ball on the step-1 walk-around rings — pinching the ring itself still completes them; the step-10 marker keeps its ball
     camera.getWorldPosition(_pbCam);
     const d = Math.hypot(_pbCam.x - t.center.x, _pbCam.z - t.center.z);
     if (d < RING_STAND_DIST) {
@@ -2293,10 +2300,10 @@ function multiOnTarget(t) { finishTarget(t, t.fb); }
 function buildSteps() {
   /* ---- Step 1: walk-around stations ---- */
   const ringDefs = [
-    { x: 0, z: -1.85, label: 'FRONT', fb: 'Front checked — no damage found. (1 of 4)' },
-    { x: -1.85, z: 0.15, label: 'LEFT', fb: 'Left side checked — no damage found. (2 of 4)' },
-    { x: 0, z: 1.85, label: 'REAR · HITCH', fb: 'Rear (hitch end) checked — no damage found. (3 of 4)' },
-    { x: 1.85, z: 0.15, label: 'RIGHT', fb: 'No damage found. Any finding goes on the checklist and is reported to a supervisor immediately.' },
+    { x: 0, z: -1.85, label: '', fb: 'Front checked — no damage found. (1 of 4)' },
+    { x: -1.85, z: 0.15, label: '', fb: 'Left side checked — no damage found. (2 of 4)' },
+    { x: 0, z: 1.85, label: '', fb: 'Rear (hitch end) checked — no damage found. (3 of 4)' },
+    { x: 1.85, z: 0.15, label: '', fb: 'No damage found. Any finding goes on the checklist and is reported to a supervisor immediately.' },
   ];
   const rings = ringDefs.map(function (d) { return makeRing(d.x, d.z, d.label, 0x2f9df6); });
 
@@ -2324,7 +2331,7 @@ function buildSteps() {
       setup: function () {
         activeTargets = rings.map(function (r, i) {
           return { kind: 'ring', ring: r, center: r.center, radius: 0.5, fb: ringDefs[i].fb,
-                   clip: 'fb-01-' + (i + 1), done: false };
+                   clip: 'fb-01-' + (i + 1), done: false, noBall: true };
         });
         syncRings();
       },
@@ -2751,6 +2758,7 @@ window.__training = {
     const p = c.clone().project(camera);
     return { kind: t.kind, name: t.name || null, center: [c.x, c.y, c.z], ndc: [p.x, p.y] };
   },
+  cardVisible: function () { return cardMesh.visible; },
   ballInfo: function () {
     if (!pinchBallState.target) return { visible: false };
     const bp = pinchBallState.pos.clone().project(camera);
@@ -2911,6 +2919,17 @@ function updateCard(dt, t) {
   }
   cardMesh.position.lerp(_cardTarget, 1 - Math.pow(0.0001, dt));
   cardMesh.lookAt(_camPos.x, cardMesh.position.y, _camPos.z);
+  // Dec 19, 2026 (Rodrigo): the card floats right in front of the
+  // trainee's view, so it is up only while the voice guide is speaking
+  // (step, NOTE, feedback and completion clips alike) and hides itself
+  // when the clip ends, leaving the tugger unobstructed while the
+  // trainee performs the action. With the voice muted there is no
+  // narration, so the card stays up — the text is the instruction.
+  // Visual only: the card keeps following the head while hidden, and
+  // every card interaction (NOTE hold-anywhere, title-tap replay,
+  // speaker mute, the done-phase restart hold) is unchanged.
+  const cardSpeaking = !!(voice.cur && !voice.cur.paused && !voice.cur.ended);
+  cardMesh.visible = voice.muted || cardSpeaking;
 }
 
 /* ================= main loop ================= */
